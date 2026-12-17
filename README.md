@@ -69,26 +69,15 @@ sbx setup ssh
 
 ## How allocation is read
 
-`sbx ls --json` does not report CPU or memory, so the widget runs a short `sbx exec` inside each running sandbox. It does this only while the details are on screen, and normally once per sandbox run.
-
-`sbx exec` starts a stopped sandbox, so the widget only calls it immediately after a listing reports the sandbox as running. A sandbox that stops in that brief gap could be restarted. Turn the lookup off in the settings to rule this out.
-
-The memory shown is what the sandbox's kernel reports, which is slightly below the amount allocated.
+`sbx ls --json` doesn't report CPU or memory, so the widget asks each running sandbox briefly, only while the popup is open. `sbx exec` starts a stopped sandbox, so in a rare race a sandbox that has just stopped could be restarted; turn **Look up CPU and memory allocation** off to rule this out. The memory shown is slightly below the amount allocated.
 
 ## If sbx is not found
 
-If the widget can't find or run `sbx`, its icon gets an error emblem and the popup explains how to fix it, with links to Docker's installation guide and the widget's settings. Plasma may not see `PATH` changes made in your shell's own config, so a full path in **sbx command** often fixes it. To see this state, set **sbx command** to something that doesn't exist, such as `sbx-missing`.
+If the widget can't find or run `sbx`, its icon gets an error emblem and the popup explains how to fix it, with links to Docker's installation guide and the widget's settings. Plasma may not see `PATH` changes made in your shell's own config, so a full path in **sbx command** often fixes it.
 
-## Trying it without real sandboxes
+## Development
 
-`tools/demo-sbx` is a stand-in for `sbx` that reports three made-up sandboxes. Set the widget's **sbx command** setting to its full path, for example `/home/you/plasma-sbx-monitor/tools/demo-sbx`, to see the widget populated. Clear the setting to go back to the real `sbx`.
-
-## Build a `.plasmoid` file
-
-```bash
-cd package
-zip -r ../sbx-monitor.plasmoid .
-```
+See [DEVELOPMENT.md](DEVELOPMENT.md) for working on the widget, testing without real sandboxes, and packaging.
 
 ## Licence
 
