@@ -58,6 +58,8 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 | Terminal | Running | `sbx exec -it -w WORKSPACE NAME bash` in a new terminal window |
 | Remove | Stopped, after confirming | `sbx rm --force NAME` |
 
+Sandboxes created with `sbx run --clone` are tagged **clone**: they work on a private git clone, so their changes reach your folder only when you pull them back. Removing one asks for confirmation with a warning that unpulled work is lost.
+
 While a sandbox runs, Start shows as a green indicator instead. Remove needs the sandbox stopped first.
 
 Open in VS Code needs the [Remote - SSH](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh) extension, the `code` command on your `PATH`, and SSH access to sandboxes, which you set up once with:

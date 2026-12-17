@@ -84,6 +84,26 @@ PlasmaExtras.Representation {
                                 font.bold: item.isRunning
                                 elide: Text.ElideRight
                             }
+                            PlasmaComponents.Label {
+                                visible: item.modelData.isClone
+                                text: i18nc("sandbox works on a private git clone", "clone")
+                                textFormat: Text.PlainText
+                                font: Kirigami.Theme.smallFont
+                                color: Kirigami.Theme.neutralTextColor
+                                leftPadding: Kirigami.Units.smallSpacing
+                                rightPadding: Kirigami.Units.smallSpacing
+                                background: Rectangle {
+                                    radius: height / 2
+                                    color: "transparent"
+                                    border.width: 1
+                                    border.color: Kirigami.Theme.neutralTextColor
+                                }
+                                HoverHandler { id: cloneHover }
+                                PlasmaComponents.ToolTip {
+                                    visible: cloneHover.hovered
+                                    text: i18n("Works on a private git clone. Changes reach your folder only when you pull them, e.g. from the git remote \"sandbox-%1\".", item.modelData.name)
+                                }
+                            }
                             PlasmaComponents.BusyIndicator {
                                 visible: item.busyState !== ""
                                 running: visible
@@ -179,7 +199,10 @@ PlasmaExtras.Representation {
 
                         PlasmaComponents.Label {
                             Layout.fillWidth: true
-                            text: i18n("Remove this sandbox? Your workspace files stay.")
+                            text: item.modelData.isClone
+                                ? i18n("Remove this clone? Any work not pulled back to your repo is lost.")
+                                : i18n("Remove this sandbox? Your workspace files stay.")
+                            color: item.modelData.isClone ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
                             textFormat: Text.PlainText
                             font: Kirigami.Theme.smallFont
                             wrapMode: Text.Wrap

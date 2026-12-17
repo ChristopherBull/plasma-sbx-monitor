@@ -10,6 +10,7 @@ ls)
    "workspaces": ["/home/chris/git/todo-app"]},
   {"name": "recipe-api", "id": "demo-2", "agent": "codex", "status": "running",
    "ports": [{"host_ip": "127.0.0.1", "host_port": 8080, "sandbox_port": 8080, "protocol": "tcp4"}],
+   "mounts": ["/home/chris/git/recipe-api:/run/sandbox/source:ro"],
    "workspaces": ["/home/chris/git/recipe-api"]},
   {"name": "old-experiment", "id": "demo-3", "agent": "claude", "status": "stopped",
    "workspaces": ["/home/chris/git/old-experiment"]}

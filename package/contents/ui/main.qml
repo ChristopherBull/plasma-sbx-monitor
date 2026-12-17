@@ -101,6 +101,10 @@ PlasmoidItem {
             status: s.status || "",
             // Workspaces may carry a ":ro" or ":rw" suffix.
             workspace: ((s.workspaces && s.workspaces[0]) || "").replace(/:r[ow]$/, ""),
+            // `sbx run --clone` works on a private git clone inside the sandbox; the host
+            // repo is only mounted read-only at /run/sandbox/source. A normal sandbox
+            // bind-mounts the workspace at the same path instead.
+            isClone: (s.mounts || []).some(m => String(m).split(":")[1] === "/run/sandbox/source"),
             ports: (s.ports || []).map(p => p.host_port + " → " + p.sandbox_port)
         })).sort((a, b) => (b.status === "running") - (a.status === "running") || a.name.localeCompare(b.name));
 
