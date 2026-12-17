@@ -78,9 +78,13 @@ Add real words that cspell doesn't know, such as command names, to `words` in `c
 
 ## Releasing
 
-Bump `Version` in `package/metadata.json`, then build a `.plasmoid` file:
+1. Bump `Version` in `package/metadata.json` (CI insists on this for any change to `package/`) and merge.
+2. Tag the merge commit with the same version and push the tag:
 
-```bash
-cd package
-zip -r ../sbx-monitor.plasmoid .
-```
+   ```bash
+   git tag v1.4.1 && git push origin v1.4.1
+   ```
+
+The release workflow checks the tag matches `Version`, builds the `.plasmoid` and publishes a GitHub release with it attached and notes generated from the merged pull requests.
+
+To build the file locally, run `tools/build-plasmoid.sh`. It writes `dist/sbx-monitor-VERSION.plasmoid`.
