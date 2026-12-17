@@ -54,7 +54,8 @@ MouseArea {
         }
     }
 
-    // Summary strip: "SBX 2  CPU 8  MEM 15.6G" in a rounded outline.
+    // Summary strip: "SBX 2  CPU 8  MEM 15.6G" in a rounded outline. Value colours
+    // are colour-scheme roles (positive, visited link, neutral, negative), never fixed.
     // Static text only; it repaints only when a value changes.
     Rectangle {
         id: strip
@@ -65,9 +66,11 @@ MouseArea {
         height: implicitHeight
         width: implicitWidth
         radius: height / 2
-        color: "transparent"
+        // Theme colours only: a faint fill and an outline blended from the text colour.
+        color: Qt.rgba(Kirigami.Theme.alternateBackgroundColor.r, Kirigami.Theme.alternateBackgroundColor.g,
+                       Kirigami.Theme.alternateBackgroundColor.b, 0.4)
         border.width: 1
-        border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.2)
+        border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.25)
 
         readonly property var totals: compact.monitor.totals
         readonly property bool resourcesOn: Plasmoid.configuration.showResources
@@ -88,7 +91,7 @@ MouseArea {
                 visible: strip.resourcesOn && Plasmoid.configuration.stripShowCpus && compact.monitor.runningCount > 0
                 label: "CPU"
                 value: strip.haveTotals ? String(strip.totals.cpus) : "…"
-                valueColor: Kirigami.Theme.linkColor
+                valueColor: Kirigami.Theme.visitedLinkColor
             }
             StripItem {
                 visible: strip.resourcesOn && Plasmoid.configuration.stripShowMemory && compact.monitor.runningCount > 0
