@@ -236,7 +236,8 @@ PlasmaExtras.Representation {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
                     // Commands styled like Markdown code: fixed-width font on a faint
-                    // background blended from the theme's own colours, padded by hair spaces. Rich text is
+                    // background blended from the theme's own colours, with a hair space on the left only (the monospace glyphs already
+                    // leave a little room on the right). Rich text is
                     // needed for the background; StyledText has no background support.
                     textFormat: Text.RichText
                     function code(command) {
@@ -244,7 +245,7 @@ PlasmaExtras.Representation {
                                                                           Kirigami.Theme.textColor, 0.15);
                         return "<span style=\"font-family: '" + Kirigami.Theme.fixedWidthFont.family
                             + "', monospace; background-color: " + Qt.rgba(bg.r, bg.g, bg.b, 1)
-                            + ";\">&#8202;" + command + "&#8202;</span>";
+                            + ";\">&#8202;" + command + "</span>";
                     }
                     text: i18n("Install the %1 command line tool and sign in. If it is already installed, give its full path in this widget's settings (run %2 in a terminal to find it).",
                                code("sbx"), code("type -p sbx"))
@@ -331,16 +332,28 @@ PlasmaExtras.Representation {
         }
     }
 
-    // Plasma derives a button's padding from its frame, and some themes' pressed
-    // frame has different margins, so the button resized (or its contents shrank)
-    // on click. Fixed padding keeps both its size and contents stable.
+    // Plasma's button frame changes size when pressed on some themes, which moved the
+    // message, so these buttons draw their own frame from theme colours instead:
+    // fixed size, a visible outline at rest, highlight colour on hover.
     component SetupButton: PlasmaComponents.Button {
+        id: setupButton
         leftPadding: Kirigami.Units.largeSpacing
         rightPadding: Kirigami.Units.largeSpacing
         topPadding: Kirigami.Units.smallSpacing * 1.5
         bottomPadding: Kirigami.Units.smallSpacing * 1.5
-        // Size from content and fixed padding only, never from the (state-dependent) frame.
         implicitWidth: implicitContentWidth + leftPadding + rightPadding
         implicitHeight: implicitContentHeight + topPadding + bottomPadding
+
+        background: Rectangle {
+            readonly property color text: Kirigami.Theme.textColor
+            readonly property color accent: Kirigami.Theme.highlightColor
+            radius: Kirigami.Units.cornerRadius
+            color: setupButton.down ? Qt.rgba(accent.r, accent.g, accent.b, 0.35)
+                 : setupButton.hovered ? Qt.rgba(accent.r, accent.g, accent.b, 0.2)
+                 : Qt.rgba(text.r, text.g, text.b, 0.08)
+            border.width: 1
+            border.color: setupButton.hovered || setupButton.visualFocus ? accent
+                        : Qt.rgba(text.r, text.g, text.b, 0.3)
+        }
     }
 }
