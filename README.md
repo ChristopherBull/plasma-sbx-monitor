@@ -17,6 +17,14 @@ A lightweight KDE Plasma 6 widget showing how many [Docker Sandboxes](https://do
 
 ## Install
 
+Download the `.plasmoid` file from the [latest release](https://github.com/ChristopherBull/plasma-sbx-monitor/releases/latest) and install it:
+
+```bash
+kpackagetool6 -t Plasma/Applet -i sbx-monitor-*.plasmoid
+```
+
+Or install from a clone of the repository:
+
 ```bash
 git clone https://github.com/ChristopherBull/plasma-sbx-monitor.git
 cd plasma-sbx-monitor
@@ -25,7 +33,7 @@ kpackagetool6 -t Plasma/Applet -i package
 
 Then right-click the panel, choose **Add or Manage Widgets…**, and add **Docker Sandboxes**.
 
-To update, pull the latest changes and run the same command with `-u` instead of `-i`. If the old version is still showing, restart Plasma:
+To update, download the new file (or pull the latest changes) and run the same command with `-u` instead of `-i`. If the old version is still showing, restart Plasma:
 
 ```bash
 systemctl --user restart plasma-plasmashell
