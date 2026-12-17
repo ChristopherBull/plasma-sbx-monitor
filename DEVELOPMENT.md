@@ -57,7 +57,7 @@ CI runs on every pull request and on `main`:
 
 | Check | What it does |
 | --- | --- |
-| `qmllint` | Catches QML errors, unknown types and typos in property names, with the real KDE modules installed |
+| `qmllint` | Catches QML errors, unknown types and typos in property names, with the real KDE modules installed. Any warning fails. Unqualified-access warnings are off, because qmllint can't see Plasma's `i18n()` |
 | `qmlformat` | Fails if a QML file isn't formatted. Fix with `qmlformat -i FILE` |
 | `tools/check-metadata.py` | Checks `metadata.json`, and that `Version` went up if anything in `package/` changed |
 | `cspell` | British English spelling in the Markdown files and in the widget's own text (its `i18n()` strings) |
@@ -66,7 +66,7 @@ CI runs on every pull request and on `main`:
 To run them locally (on Arch, `qmllint` and `qmlformat` are in `/usr/lib/qt6/bin`):
 
 ```bash
-/usr/lib/qt6/bin/qmllint package/contents/ui/*.qml package/contents/config/*.qml
+/usr/lib/qt6/bin/qmllint --unqualified disable --max-warnings 0 package/contents/ui/*.qml package/contents/config/*.qml
 /usr/lib/qt6/bin/qmlformat -i package/contents/ui/*.qml package/contents/config/*.qml
 python3 tools/check-metadata.py origin/main
 npm install --no-save cspell@10 @cspell/dict-en-gb markdownlint-cli2

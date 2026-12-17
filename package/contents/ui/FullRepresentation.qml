@@ -316,7 +316,7 @@ PlasmaExtras.Representation {
     // A flat icon button. The tooltip sits on a wrapper so it also shows while the
     // button is disabled, explaining why. Danger buttons turn red on hover.
     component ActionButton: Item {
-        id: action
+        id: actionButton
         property string iconName
         property string tip
         property bool danger: false
@@ -330,19 +330,19 @@ PlasmaExtras.Representation {
         PlasmaComponents.ToolButton {
             id: button
             anchors.fill: parent
-            enabled: action.available
-            icon.name: action.iconName
-            icon.color: action.danger && hovered ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+            enabled: actionButton.available
+            icon.name: actionButton.iconName
+            icon.color: actionButton.danger && hovered ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
             display: PlasmaComponents.AbstractButton.IconOnly
-            text: action.tip
-            onClicked: action.triggered()
+            text: actionButton.tip
+            onClicked: actionButton.triggered()
         }
         HoverHandler {
             id: hover
         }
         PlasmaComponents.ToolTip {
-            text: action.tip
-            visible: hover.hovered && action.tip !== ""
+            text: actionButton.tip
+            visible: hover.hovered && actionButton.tip !== ""
         }
     }
 
@@ -403,7 +403,7 @@ PlasmaExtras.Representation {
 
     component LifecycleSegment: Item {
         id: segment
-        required property Item control
+        required property LifecycleControl control
         property bool first: false
         property string iconName
         property bool current

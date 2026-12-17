@@ -12,7 +12,7 @@ MouseArea {
     readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property bool active: monitor.runningCount > 0 || monitor.errorText !== ""
     // The strip only fits a horizontal panel; vertical panels keep the icon.
-    readonly property bool showStrip: Plasmoid.configuration.panelStyle === 1 && !vertical
+    readonly property bool showStrip: Plasmoid.configuration.panelStyle === 1 && !vertical // qmllint disable missing-property
     readonly property Item shown: showStrip ? strip : row
     // Theme emblems: error when sbx is missing, warning for other failures.
     readonly property string errorIcon: monitor.sbxMissing ? "emblem-error" : "emblem-warning"
@@ -93,7 +93,7 @@ MouseArea {
                 label: "SBX"
                 icon: compact.monitor.errorText ? compact.errorIcon : ""
                 value: String(compact.monitor.runningCount)
-                valueColor: compact.monitor.errorText ? Kirigami.Theme.negativeTextColor : !compact.active ? Kirigami.Theme.disabledTextColor : Plasmoid.configuration.stripCustomColor ? Plasmoid.configuration.stripColor : Kirigami.Theme.positiveTextColor
+                valueColor: compact.monitor.errorText ? Kirigami.Theme.negativeTextColor : !compact.active ? Kirigami.Theme.disabledTextColor : Plasmoid.configuration.stripCustomColor ? Plasmoid.configuration.stripColor : Kirigami.Theme.positiveTextColor // qmllint disable missing-property
             }
         }
     }
