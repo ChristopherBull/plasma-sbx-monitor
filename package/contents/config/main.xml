@@ -19,12 +19,6 @@
             </choices>
             <default>Icon</default>
         </entry>
-        <entry name="stripShowCpus" type="Bool">
-            <default>true</default>
-        </entry>
-        <entry name="stripShowMemory" type="Bool">
-            <default>true</default>
-        </entry>
         <entry name="hideWhenIdle" type="Bool">
             <default>false</default>
         </entry>

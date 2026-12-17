@@ -54,8 +54,8 @@ MouseArea {
         }
     }
 
-    // Summary strip: "SBX 2  CPU 8  MEM 15.6G" in a rounded outline. Value colours
-    // are colour-scheme roles (positive, visited link, neutral, negative), never fixed.
+    // Summary strip: "SBX 2" in a rounded outline, with room for more items later. Value colours
+    // are colour-scheme roles (positive, negative, disabled), never fixed.
     // Static text only; it repaints only when a value changes.
     Rectangle {
         id: strip
@@ -72,10 +72,6 @@ MouseArea {
         border.width: 1
         border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.25)
 
-        readonly property var totals: compact.monitor.totals
-        readonly property bool resourcesOn: Plasmoid.configuration.showResources
-        readonly property bool haveTotals: compact.monitor.runningCount > 0 && totals.known > 0
-
         RowLayout {
             id: stripRow
             anchors.centerIn: parent
@@ -86,18 +82,6 @@ MouseArea {
                 value: compact.monitor.errorText ? "!" : String(compact.monitor.runningCount)
                 valueColor: compact.monitor.errorText ? Kirigami.Theme.negativeTextColor
                           : compact.active ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.disabledTextColor
-            }
-            StripItem {
-                visible: strip.resourcesOn && Plasmoid.configuration.stripShowCpus && compact.monitor.runningCount > 0
-                label: "CPU"
-                value: strip.haveTotals ? String(strip.totals.cpus) : "…"
-                valueColor: Kirigami.Theme.visitedLinkColor
-            }
-            StripItem {
-                visible: strip.resourcesOn && Plasmoid.configuration.stripShowMemory && compact.monitor.runningCount > 0
-                label: "MEM"
-                value: strip.haveTotals ? (strip.totals.memKiB / 1048576).toFixed(1) + "G" : "…"
-                valueColor: Kirigami.Theme.neutralTextColor
             }
         }
     }
