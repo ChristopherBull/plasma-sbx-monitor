@@ -252,7 +252,7 @@ PlasmaExtras.Representation {
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
                     // Fixed row height, so nothing above can move when a button is pressed.
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 3
+                    Layout.preferredHeight: Kirigami.Units.gridUnit + Kirigami.Units.smallSpacing * 3
                     Layout.maximumHeight: Layout.preferredHeight
 
                     SetupButton {
