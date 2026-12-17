@@ -11,7 +11,11 @@ PlasmaExtras.Representation {
     required property var monitor
 
     Layout.minimumWidth: Kirigami.Units.gridUnit * 16
-    Layout.minimumHeight: Kirigami.Units.gridUnit * 8
+    // Plasma saves the popup size on every close and restores it, ignoring the preferred
+    // height from then on. Pinning minimum and maximum height to the content makes the
+    // popup follow the list anyway. Width stays user-resizable.
+    Layout.minimumHeight: contentFitHeight
+    Layout.maximumHeight: contentFitHeight
     Layout.preferredWidth: Kirigami.Units.gridUnit * 22
     Layout.preferredHeight: contentFitHeight
     Layout.maximumWidth: Kirigami.Units.gridUnit * 40
@@ -54,6 +58,7 @@ PlasmaExtras.Representation {
         anchors.fill: parent
         // Keep the list exactly as wide as the view; no horizontal overflow.
         contentWidth: availableWidth
+        PlasmaComponents.ScrollBar.horizontal.policy: PlasmaComponents.ScrollBar.AlwaysOff
 
         contentItem: ListView {
             id: list
@@ -62,8 +67,6 @@ PlasmaExtras.Representation {
             spacing: Kirigami.Units.smallSpacing
             topMargin: Kirigami.Units.smallSpacing
             bottomMargin: Kirigami.Units.smallSpacing
-            leftMargin: Kirigami.Units.smallSpacing
-            rightMargin: Kirigami.Units.smallSpacing
 
             delegate: PlasmaComponents.ItemDelegate {
                 id: item
@@ -74,18 +77,22 @@ PlasmaExtras.Representation {
                 readonly property string actionError: full.monitor.actionErrors[modelData.name] || ""
                 property bool confirmingRemove: false
 
-                width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
+                width: ListView.view.width
                 hoverEnabled: false
                 down: false
                 // A custom background drops the theme's frame margins, so pad explicitly.
-                leftPadding: Kirigami.Units.largeSpacing
-                rightPadding: Kirigami.Units.largeSpacing
+                leftPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
+                rightPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
                 topPadding: Kirigami.Units.largeSpacing
                 bottomPadding: Kirigami.Units.largeSpacing
 
                 // Each sandbox is a faint card, drawn from theme colours.
                 background: Rectangle {
                     readonly property color ink: Kirigami.Theme.textColor
+                    // Inset inside the delegate, so the list never gets wider than the view.
+                    anchors.fill: parent
+                    anchors.leftMargin: Kirigami.Units.smallSpacing
+                    anchors.rightMargin: Kirigami.Units.smallSpacing
                     radius: Kirigami.Units.cornerRadius
                     color: Qt.rgba(ink.r, ink.g, ink.b, 0.035)
                     border.width: 1
