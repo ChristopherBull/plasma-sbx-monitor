@@ -13,6 +13,11 @@ PlasmaExtras.Representation {
     Layout.minimumHeight: Kirigami.Units.gridUnit * 10
     Layout.preferredWidth: Kirigami.Units.gridUnit * 22
     Layout.preferredHeight: Kirigami.Units.gridUnit * 16
+    Layout.maximumWidth: Kirigami.Units.gridUnit * 40
+    // Fixed implicit size, so long names or paths can't widen the popup's content
+    // beyond the popup itself.
+    implicitWidth: Kirigami.Units.gridUnit * 22
+    implicitHeight: Kirigami.Units.gridUnit * 16
     collapseMarginsHint: true
 
     Component.onCompleted: monitor.detailsVisible = visible
@@ -40,8 +45,10 @@ PlasmaExtras.Representation {
 
     PlasmaComponents.ScrollView {
         anchors.fill: parent
+        // Keep the list exactly as wide as the view; no horizontal overflow.
+        contentWidth: availableWidth
 
-        ListView {
+        contentItem: ListView {
             id: list
             clip: true
             model: full.monitor.sandboxes
