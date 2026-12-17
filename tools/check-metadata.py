@@ -8,7 +8,8 @@ under package/ changed, Version must be higher than the base's.
 """
 import json
 import re
-import subprocess
+import shutil
+import subprocess  # nosec B404: runs git only, with fixed arguments
 import sys
 
 PATH = "package/metadata.json"
@@ -41,9 +42,14 @@ if plugin.get("Id") and not re.fullmatch(r"[a-z0-9]+(\.[a-z0-9]+)+", plugin["Id"
 
 if len(sys.argv) > 1 and not errors:
     base = sys.argv[1]
-    changed = subprocess.run(["git", "diff", "--quiet", base, "--", "package/"]).returncode != 0
+    git = shutil.which("git")
+    if not git:
+        sys.exit("git not found")
+    if not re.fullmatch(r"[\w./-]+", base):
+        sys.exit(f"Unexpected base ref: {base!r}")
+    changed = subprocess.run([git, "diff", "--quiet", base, "--", "package/"]).returncode != 0  # nosec B603
     if changed:
-        old = json.loads(subprocess.run(["git", "show", f"{base}:{PATH}"], capture_output=True,
+        old = json.loads(subprocess.run([git, "show", f"{base}:{PATH}"], capture_output=True,  # nosec B603
                                         text=True, check=True).stdout)
         old_version = old.get("KPlugin", {}).get("Version", "0.0.0")
         if version_tuple(version) <= version_tuple(old_version):
