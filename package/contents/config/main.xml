@@ -19,6 +19,12 @@
             </choices>
             <default>Icon</default>
         </entry>
+        <entry name="stripCustomColor" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="stripColor" type="Color">
+            <default>#41daa7</default>
+        </entry>
         <entry name="hideWhenIdle" type="Bool">
             <default>false</default>
         </entry>

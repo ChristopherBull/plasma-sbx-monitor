@@ -43,6 +43,7 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 | Check every (seconds) | 30 | Minimum 5 |
 | Look up CPU and memory allocation | On | See below |
 | Panel style | Icon and count | Or a summary strip. Vertical panels always use the icon |
+| Strip: custom colour for a running count | Off | Off uses the colour scheme's "positive" colour |
 | Hide when nothing is running | Off | The widget reappears in panel edit mode |
 | sbx command | `sbx` | Use a full path if Plasma cannot find it |
 | Terminal | Empty | Empty uses the terminal chosen in System Settings, run as `TERMINAL -e`. Otherwise give a command that the shell command is appended to, such as `kitty` or `gnome-terminal --` |

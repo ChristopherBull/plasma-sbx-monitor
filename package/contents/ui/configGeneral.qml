@@ -3,12 +3,15 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kcmutils as KCM
 import org.kde.kirigami as Kirigami
+import org.kde.kquickcontrols as KQuickControls
 
 KCM.SimpleKCM {
     property alias cfg_pollSeconds: pollSeconds.value
     property alias cfg_showResources: showResources.checked
     property alias cfg_hideWhenIdle: hideWhenIdle.checked
     property alias cfg_panelStyle: panelStyle.currentIndex
+    property alias cfg_stripCustomColor: stripCustomColor.checked
+    property alias cfg_stripColor: stripColor.color
     property alias cfg_sbxPath: sbxPath.text
     property alias cfg_terminalCommand: terminalCommand.text
 
@@ -29,6 +32,18 @@ KCM.SimpleKCM {
             id: panelStyle
             Kirigami.FormData.label: i18n("Panel style:")
             model: [i18n("Icon and count"), i18n("Summary strip")]
+        }
+        RowLayout {
+            visible: panelStyle.currentIndex === 1
+            QQC2.CheckBox {
+                id: stripCustomColor
+                text: i18n("Custom colour for a running count:")
+            }
+            KQuickControls.ColorButton {
+                id: stripColor
+                enabled: stripCustomColor.checked
+                dialogTitle: i18n("Running count colour")
+            }
         }
         QQC2.CheckBox {
             id: hideWhenIdle
