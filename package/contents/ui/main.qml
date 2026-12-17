@@ -23,6 +23,23 @@ PlasmoidItem {
     property bool codeAvailable: false
 
     readonly property int runningCount: sandboxes.filter(s => s.status === "running").length
+    // The summary strip in the panel shows allocation totals, so it needs lookups
+    // even while the popup is closed.
+    readonly property bool stripNeedsResources: Plasmoid.configuration.panelStyle === 1
+        && (Plasmoid.configuration.stripShowCpus || Plasmoid.configuration.stripShowMemory)
+    // Allocation totals over running sandboxes whose lookup has succeeded.
+    readonly property var totals: {
+        let cpus = 0, memKiB = 0, known = 0;
+        for (const s of sandboxes) {
+            const r = resources[s.id];
+            if (s.status === "running" && r && !r.failed) {
+                cpus += r.cpus;
+                memKiB += r.memKiB;
+                known++;
+            }
+        }
+        return { cpus: cpus, memKiB: memKiB, known: known };
+    }
     readonly property string summary: {
         if (errorText) {
             return i18n("Could not read sandbox status");
@@ -100,7 +117,7 @@ PlasmoidItem {
 
         // IMPORTANT: `sbx exec` STARTS a stopped sandbox. Only ever call it from here,
         // straight after a listing that said the sandbox is running.
-        if (detailsVisible && Plasmoid.configuration.showResources) {
+        if ((detailsVisible || stripNeedsResources) && Plasmoid.configuration.showResources) {
             next.filter(s => s.status === "running" && !resources[s.id]).forEach(queryResources);
         }
     }
