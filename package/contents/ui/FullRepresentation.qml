@@ -156,7 +156,8 @@ PlasmaExtras.Representation {
                             onTriggered: full.monitor.openInEditor(item.modelData)
                         }
                         ActionButton {
-                            iconName: "utilities-terminal"
+                            // Monochrome terminal action icon; "utilities-terminal" is a colourful app icon.
+                            iconName: "dialog-scripts"
                             available: item.isRunning && !item.busyState
                             tip: !item.isRunning ? i18n("Start %1 to open a terminal in it", item.modelData.name)
                                : item.busyState ? "" : i18n("Open a terminal in %1", item.modelData.name)
