@@ -78,7 +78,7 @@ Add real words that cspell doesn't know, such as command names, to `words` in `c
 
 ## Releasing
 
-Releases are automatic. Every change to `package/` must bump `Version` in `package/metadata.json` (CI checks this). When it reaches `main`, the release workflow sees that the version has no release yet, tags the commit `vVERSION`, builds the `.plasmoid` and publishes a GitHub release with it attached and notes generated from the merged pull requests. Pushes that don't change the version do nothing.
+Releases are automatic. Every change to `package/` must bump `Version` in `package/metadata.json` (CI checks this). When it reaches `main`, the release workflow sees that the version has no release yet, tags the commit `vVERSION`, builds the `.plasmoid` and publishes a GitHub release with it attached and notes generated from the merged pull requests. Changes outside `package/`, such as to the README, don't run the release at all.
 
 To retry a failed release, run the **Release** workflow by hand from the Actions tab.
 
