@@ -57,34 +57,137 @@ PlasmaExtras.Representation {
                 id: item
                 required property var modelData
                 readonly property bool isRunning: modelData.status === "running"
+                readonly property bool isStopped: !isRunning && modelData.status !== ""
+                readonly property string busyState: full.monitor.busy[modelData.name] || ""
+                readonly property string actionError: full.monitor.actionErrors[modelData.name] || ""
+                property bool confirmingRemove: false
 
                 width: ListView.view.width
                 hoverEnabled: false
                 down: false
 
+                onBusyStateChanged: if (busyState) confirmingRemove = false
+
                 contentItem: ColumnLayout {
                     spacing: 0
-                    opacity: item.isRunning ? 1 : 0.6
 
-                    RowLayout {
-                        PlasmaComponents.Label {
-                            Layout.fillWidth: true
-                            text: item.modelData.name
-                            textFormat: Text.PlainText
-                            font.bold: item.isRunning
-                            elide: Text.ElideRight
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        opacity: item.isRunning ? 1 : 0.6
+
+                        RowLayout {
+                            PlasmaComponents.Label {
+                                Layout.fillWidth: true
+                                text: item.modelData.name
+                                textFormat: Text.PlainText
+                                font.bold: item.isRunning
+                                elide: Text.ElideRight
+                            }
+                            PlasmaComponents.BusyIndicator {
+                                visible: item.busyState !== ""
+                                running: visible
+                                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                            }
+                            PlasmaComponents.Label {
+                                text: {
+                                    switch (item.busyState) {
+                                    case "starting": return i18n("starting…");
+                                    case "stopping": return i18n("stopping…");
+                                    case "removing": return i18n("removing…");
+                                    }
+                                    return item.modelData.status;
+                                }
+                                textFormat: Text.PlainText
+                                color: item.busyState ? Kirigami.Theme.highlightColor
+                                     : item.isRunning ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.textColor
+                            }
                         }
-                        PlasmaComponents.Label {
-                            text: item.modelData.status
-                            textFormat: Text.PlainText
-                            color: item.isRunning ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.textColor
+                        Detail { text: full.monitor.resourceText(item.modelData) }
+                        Detail { text: item.modelData.ports.length ? i18n("Ports: %1", item.modelData.ports.join(", ")) : "" }
+                        Detail {
+                            text: [item.modelData.agent, item.modelData.workspace].filter(Boolean).join(" · ")
+                            elide: Text.ElideMiddle
                         }
                     }
-                    Detail { text: full.monitor.resourceText(item.modelData) }
-                    Detail { text: item.modelData.ports.length ? i18n("Ports: %1", item.modelData.ports.join(", ")) : "" }
-                    Detail {
-                        text: [item.modelData.agent, item.modelData.workspace].filter(Boolean).join(" · ")
-                        elide: Text.ElideMiddle
+
+                    PlasmaComponents.Label {
+                        Layout.fillWidth: true
+                        visible: item.actionError !== ""
+                        text: item.actionError
+                        textFormat: Text.PlainText
+                        font: Kirigami.Theme.smallFont
+                        color: Kirigami.Theme.negativeTextColor
+                        elide: Text.ElideRight
+                    }
+
+                    // Start · Stop · Open in VS Code · Remove
+                    RowLayout {
+                        visible: !item.confirmingRemove
+                        Layout.topMargin: Kirigami.Units.smallSpacing
+                        spacing: 0
+
+                        ActionButton {
+                            visible: !item.isRunning
+                            iconName: "media-playback-start"
+                            available: item.isStopped && !item.busyState
+                            tip: available ? i18n("Start %1", item.modelData.name) : ""
+                            onTriggered: full.monitor.startSandbox(item.modelData)
+                        }
+                        // While running, Start becomes a green status indicator.
+                        StatusSlot {
+                            visible: item.isRunning
+                            tip: i18n("%1 is running", item.modelData.name)
+                        }
+                        ActionButton {
+                            iconName: "media-playback-stop"
+                            available: item.isRunning && !item.busyState
+                            tip: available ? i18n("Stop %1", item.modelData.name) : ""
+                            onTriggered: full.monitor.stopSandbox(item.modelData)
+                        }
+                        ActionButton {
+                            iconName: "code-context"
+                            available: item.isRunning && !item.busyState && full.monitor.sshReady && full.monitor.codeAvailable
+                            tip: !full.monitor.sshReady ? i18n("SSH to sandboxes is not set up. Run: sbx setup ssh")
+                               : !full.monitor.codeAvailable ? i18n("VS Code's code command was not found")
+                               : !item.isRunning ? i18n("Start %1 to open it in VS Code", item.modelData.name)
+                               : item.busyState ? "" : i18n("Open %1 in VS Code", item.modelData.name)
+                            onTriggered: full.monitor.openInEditor(item.modelData)
+                        }
+                        ActionButton {
+                            iconName: "edit-delete"
+                            danger: true
+                            available: item.isStopped && !item.busyState
+                            tip: item.isRunning ? i18n("Stop %1 first to remove it", item.modelData.name)
+                               : available ? i18n("Remove %1", item.modelData.name) : ""
+                            onTriggered: item.confirmingRemove = true
+                        }
+                    }
+
+                    RowLayout {
+                        visible: item.confirmingRemove
+                        Layout.topMargin: Kirigami.Units.smallSpacing
+
+                        PlasmaComponents.Label {
+                            Layout.fillWidth: true
+                            text: i18n("Remove this sandbox? Your workspace files stay.")
+                            textFormat: Text.PlainText
+                            font: Kirigami.Theme.smallFont
+                            wrapMode: Text.Wrap
+                        }
+                        PlasmaComponents.Button {
+                            text: i18n("Remove")
+                            icon.name: "edit-delete"
+                            onClicked: {
+                                item.confirmingRemove = false;
+                                full.monitor.removeSandbox(item.modelData);
+                            }
+                        }
+                        PlasmaComponents.Button {
+                            text: i18n("Cancel")
+                            onClicked: item.confirmingRemove = false
+                        }
                     }
                 }
             }
@@ -108,5 +211,57 @@ PlasmaExtras.Representation {
         font: Kirigami.Theme.smallFont
         opacity: 0.8
         elide: Text.ElideRight
+    }
+
+    // A flat icon button. The tooltip sits on a wrapper so it also shows while the
+    // button is disabled, explaining why. Danger buttons turn red on hover.
+    component ActionButton: Item {
+        id: action
+        property string iconName
+        property string tip
+        property bool danger: false
+        // Not `enabled`: disabling this wrapper would also disable the tooltip's hover.
+        property bool available: true
+        signal triggered()
+
+        implicitWidth: button.implicitWidth
+        implicitHeight: button.implicitHeight
+
+        PlasmaComponents.ToolButton {
+            id: button
+            anchors.fill: parent
+            enabled: action.available
+            icon.name: action.iconName
+            icon.color: action.danger && hovered ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+            display: PlasmaComponents.AbstractButton.IconOnly
+            text: action.tip
+            onClicked: action.triggered()
+        }
+        HoverHandler { id: hover }
+        PlasmaComponents.ToolTip {
+            text: action.tip
+            visible: hover.hovered && action.tip !== ""
+        }
+    }
+
+    component StatusSlot: Item {
+        id: slot
+        property string tip
+        implicitWidth: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 4
+        implicitHeight: implicitWidth
+
+        Kirigami.Icon {
+            anchors.centerIn: parent
+            width: Kirigami.Units.iconSizes.small
+            height: width
+            source: "media-playback-start"
+            color: Kirigami.Theme.positiveTextColor
+            isMask: true
+        }
+        HoverHandler { id: slotHover }
+        PlasmaComponents.ToolTip {
+            text: slot.tip
+            visible: slotHover.hovered
+        }
     }
 }

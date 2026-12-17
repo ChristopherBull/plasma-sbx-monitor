@@ -16,6 +16,10 @@ ls)
 ]
 JSON
     ;;
+run|stop|rm)
+    # Pretend to act on the sandbox; the listing itself does not change.
+    sleep 2
+    ;;
 exec)
     printf '4\nMemTotal:        8143208 kB\n'
     ;;
