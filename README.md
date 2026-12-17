@@ -2,7 +2,7 @@
 
 A lightweight KDE Plasma 6 widget showing how many [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) (`sbx`) are running.
 
-- **Panel:** an icon with a count of running sandboxes. It dims when nothing is running, or can be hidden completely.
+- **Panel:** an icon with a count of running sandboxes, or a summary strip such as `SBX 2  CPU 8  MEM 15.6G`. It dims when nothing is running, or can be hidden completely.
 - **Popup:** each sandbox's status, allocated CPUs and memory, published ports, agent and workspace.
 - **Actions:** start, stop, open in VS Code, open a terminal and remove, per sandbox. Buttons that don't apply are greyed out, and their tooltip says why.
 - **Low overhead:** one `sbx ls --json` every 30 seconds by default, no animations, and no redraw unless something changes.
@@ -42,6 +42,8 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 |---|---|---|
 | Check every (seconds) | 30 | Minimum 5 |
 | Look up CPU and memory allocation | On | See below |
+| Panel style | Icon and count | Or a summary strip. Vertical panels always use the icon |
+| Strip: total CPUs / memory | On | Need the allocation lookup on. Looked up once per sandbox run, even with the popup closed |
 | Hide when nothing is running | Off | The widget reappears in panel edit mode |
 | sbx command | `sbx` | Use a full path if Plasma cannot find it |
 | Terminal | Empty | Empty uses the terminal chosen in System Settings, run as `TERMINAL -e`. Otherwise give a command that the shell command is appended to, such as `kitty` or `gnome-terminal --` |

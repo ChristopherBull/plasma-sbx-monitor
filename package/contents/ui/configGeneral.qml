@@ -8,6 +8,9 @@ KCM.SimpleKCM {
     property alias cfg_pollSeconds: pollSeconds.value
     property alias cfg_showResources: showResources.checked
     property alias cfg_hideWhenIdle: hideWhenIdle.checked
+    property alias cfg_panelStyle: panelStyle.currentIndex
+    property alias cfg_stripShowCpus: stripShowCpus.checked
+    property alias cfg_stripShowMemory: stripShowMemory.checked
     property alias cfg_sbxPath: sbxPath.text
     property alias cfg_terminalCommand: terminalCommand.text
 
@@ -23,6 +26,23 @@ KCM.SimpleKCM {
             id: showResources
             Kirigami.FormData.label: i18n("Details:")
             text: i18n("Look up CPU and memory allocation of running sandboxes")
+        }
+        QQC2.ComboBox {
+            id: panelStyle
+            Kirigami.FormData.label: i18n("Panel style:")
+            model: [i18n("Icon and count"), i18n("Summary strip")]
+        }
+        QQC2.CheckBox {
+            id: stripShowCpus
+            visible: panelStyle.currentIndex === 1
+            enabled: showResources.checked
+            text: i18n("Show total allocated CPUs in the strip")
+        }
+        QQC2.CheckBox {
+            id: stripShowMemory
+            visible: panelStyle.currentIndex === 1
+            enabled: showResources.checked
+            text: i18n("Show total allocated memory in the strip")
         }
         QQC2.CheckBox {
             id: hideWhenIdle
