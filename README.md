@@ -1,0 +1,64 @@
+# Plasma SBX Monitor
+
+A lightweight KDE Plasma 6 widget showing how many [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) (`sbx`) are running.
+
+- **Panel:** an icon with a count of running sandboxes. It dims when nothing is running, or can be hidden completely.
+- **Popup:** each sandbox's status, allocated CPUs and memory, published ports, agent and workspace.
+- **Low overhead:** one `sbx ls --json` every 30 seconds by default, no animations, and no redraw unless something changes.
+
+## Requirements
+
+- KDE Plasma 6
+- The `sbx` CLI, installed and signed in
+
+## Install
+
+```bash
+git clone https://github.com/ChristopherBull/plasma-sbx-monitor.git
+cd plasma-sbx-monitor
+kpackagetool6 -t Plasma/Applet -i package
+```
+
+Then right-click the panel, choose **Add or Manage Widgets…**, and add **Docker Sandboxes**.
+
+To update, pull the latest changes and run the same command with `-u` instead of `-i`. If the old version is still showing, restart Plasma:
+
+```bash
+systemctl --user restart plasma-plasmashell
+```
+
+To uninstall:
+
+```bash
+kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
+```
+
+## Settings
+
+| Setting | Default | Notes |
+|---|---|---|
+| Check every (seconds) | 30 | Minimum 5 |
+| Look up CPU and memory allocation | On | See below |
+| Hide when nothing is running | Off | The widget reappears in panel edit mode |
+| sbx command | `sbx` | Use a full path if Plasma cannot find it |
+
+## How allocation is read
+
+`sbx ls --json` does not report CPU or memory, so the widget runs a short `sbx exec` inside each running sandbox. It does this only while the details are on screen, and normally once per sandbox run.
+
+`sbx exec` starts a stopped sandbox, so the widget only calls it immediately after a listing reports the sandbox as running. A sandbox that stops in that brief gap could be restarted. Turn the lookup off in the settings to rule this out.
+
+The memory shown is what the sandbox's kernel reports, which is slightly below the amount allocated.
+
+## Build a `.plasmoid` file
+
+```bash
+cd package
+zip -r ../sbx-monitor.plasmoid .
+```
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
+
+This is an unofficial project, not affiliated with or endorsed by Docker or KDE.
