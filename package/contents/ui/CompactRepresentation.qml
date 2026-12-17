@@ -14,17 +14,9 @@ MouseArea {
     // The strip only fits a horizontal panel; vertical panels keep the icon.
     readonly property bool showStrip: Plasmoid.configuration.panelStyle === 1 && !vertical
     readonly property Item shown: showStrip ? strip : row
-    // Shrink to nothing when hidden while idle, except in edit mode or while configuring,
-    // so the widget disappears even where the panel ignores the hidden status.
-    readonly property bool collapsed: monitor.idleHidden && !monitor.editMode && !Plasmoid.userConfiguring
 
-    visible: !collapsed
-    Layout.minimumWidth: collapsed || vertical ? 0 : shown.implicitWidth + Kirigami.Units.smallSpacing * 2
-    Layout.minimumHeight: collapsed || !vertical ? 0 : shown.implicitHeight + Kirigami.Units.smallSpacing * 2
-    Layout.preferredWidth: collapsed ? 0 : -1
-    Layout.preferredHeight: collapsed ? 0 : -1
-    Layout.maximumWidth: collapsed ? 0 : Number.POSITIVE_INFINITY
-    Layout.maximumHeight: collapsed ? 0 : Number.POSITIVE_INFINITY
+    Layout.minimumWidth: vertical ? 0 : shown.implicitWidth + Kirigami.Units.smallSpacing * 2
+    Layout.minimumHeight: vertical ? shown.implicitHeight + Kirigami.Units.smallSpacing * 2 : 0
 
     Accessible.role: Accessible.Button
     Accessible.name: monitor.toolTipMainText + ": " + monitor.summary

@@ -33,12 +33,26 @@ PlasmoidItem {
     Plasmoid.icon: "folder-docker-symbolic"
     // "Hide when nothing is running" is in effect.
     readonly property bool idleHidden: Plasmoid.configuration.hideWhenIdle && loaded && !errorText && runningCount === 0
-    // Panel edit mode, where hidden widgets must stay reachable.
-    readonly property bool editMode: !!(Plasmoid.containment && Plasmoid.containment.corona
-                                        && Plasmoid.containment.corona.editMode)
-    // Hidden status lets the panel (or system tray) hide the widget. Not every
-    // panel honours it, so the compact view also collapses itself (see collapsed).
-    Plasmoid.status: idleHidden ? PlasmaCore.Types.HiddenStatus : PlasmaCore.Types.ActiveStatus
+
+    // Plasmoid.status is set imperatively, never bound: Plasma's popup sets it to
+    // RequiresAttention while open and restores the old value when closed, which
+    // would silently break a binding and leave the widget showing.
+    function applyStatus() {
+        if (!expanded) {
+            Plasmoid.status = idleHidden ? PlasmaCore.Types.HiddenStatus : PlasmaCore.Types.ActiveStatus;
+        }
+    }
+    onIdleHiddenChanged: applyStatus()
+    // Re-apply once the popup has closed and Plasma has restored its saved status.
+    onExpandedChanged: if (!expanded) statusTimer.restart()
+    Component.onCompleted: applyStatus()
+
+    Timer {
+        id: statusTimer
+        interval: 250
+        onTriggered: root.applyStatus()
+    }
+
     toolTipMainText: i18n("Docker Sandboxes")
     toolTipSubText: summary
 
@@ -77,6 +91,8 @@ PlasmoidItem {
         }
         errorText = "";
         loaded = true;
+        // Also re-assert on every check, in case anything else changed the status.
+        applyStatus();
 
         const next = parsed.map(s => ({
             id: s.id || s.name,
