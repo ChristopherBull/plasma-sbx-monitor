@@ -17,9 +17,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Qt and KDE QML modules
-        run: pacman -Syu --noconfirm --needed qt6-declarative kirigami libplasma plasma5support kdeclarative kcmutils
+        run: pacman -Syu --noconfirm --needed diffutils qt6-declarative kirigami libplasma plasma5support kdeclarative kcmutils
+      # Unqualified-access warnings are off: Plasma provides i18n() as a context
+      # function, which qmllint can't see. Any other warning fails the build.
       - name: qmllint
-        run: /usr/lib/qt6/bin/qmllint package/contents/ui/*.qml package/contents/config/*.qml
+        run: /usr/lib/qt6/bin/qmllint --unqualified disable --max-warnings 0 package/contents/ui/*.qml package/contents/config/*.qml
       - name: qmlformat check
         run: |
           status=0

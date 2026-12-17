@@ -9,7 +9,7 @@ PlasmoidItem {
     // Sandboxes as reported by `sbx ls --json`, running ones first.
     property var sandboxes: []
     // Allocation per running sandbox id: { cpus, memKiB } or { failed: true }.
-    property var resources: ({})
+    property var allocations: ({})
     property string errorText: ""
     property bool loaded: false
     // True while the popup (or the full view on the desktop) is on screen.
@@ -104,7 +104,7 @@ PlasmoidItem {
         } catch (e) {
             errorText = e.message;
             sandboxes = [];
-            resources = {};
+            allocations = {};
             return;
         }
         errorText = "";
@@ -130,18 +130,18 @@ PlasmoidItem {
         // Allocation is fixed while a sandbox runs; forget it once it stops.
         const kept = {};
         for (const s of next) {
-            if (s.status === "running" && resources[s.id]) {
-                kept[s.id] = resources[s.id];
+            if (s.status === "running" && allocations[s.id]) {
+                kept[s.id] = allocations[s.id];
             }
         }
-        if (Object.keys(kept).length !== Object.keys(resources).length) {
-            resources = kept;
+        if (Object.keys(kept).length !== Object.keys(allocations).length) {
+            allocations = kept;
         }
 
         // IMPORTANT: `sbx exec` STARTS a stopped sandbox. Only ever call it from here,
         // straight after a listing that said the sandbox is running.
         if (detailsVisible && Plasmoid.configuration.showResources) {
-            next.filter(s => s.status === "running" && !resources[s.id]).forEach(queryResources);
+            next.filter(s => s.status === "running" && !allocations[s.id]).forEach(queryResources);
         }
     }
 
@@ -156,14 +156,14 @@ PlasmoidItem {
             } : {
                 failed: true
             };
-            resources = Object.assign({}, resources, {
+            allocations = Object.assign({}, allocations, {
                 [sandbox.id]: entry
             });
         });
     }
 
     function resourceText(sandbox) {
-        const r = resources[sandbox.id];
+        const r = allocations[sandbox.id];
         if (sandbox.status !== "running" || !Plasmoid.configuration.showResources) {
             return "";
         }
@@ -243,12 +243,12 @@ PlasmoidItem {
             checkEditorSupport();
             // Retry failed lookups each time the popup is opened.
             const kept = {};
-            for (const id in resources) {
-                if (!resources[id].failed) {
-                    kept[id] = resources[id];
+            for (const id in allocations) {
+                if (!allocations[id].failed) {
+                    kept[id] = allocations[id];
                 }
             }
-            resources = kept;
+            allocations = kept;
             refresh();
         }
     }
