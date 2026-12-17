@@ -50,6 +50,10 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 
 The memory shown is what the sandbox's kernel reports, which is slightly below the amount allocated.
 
+## Trying it without real sandboxes
+
+`tools/demo-sbx` is a stand-in for `sbx` that reports three made-up sandboxes. Set the widget's **sbx command** setting to its full path, for example `/home/you/plasma-sbx-monitor/tools/demo-sbx`, to see the widget populated. Clear the setting to go back to the real `sbx`.
+
 ## Build a `.plasmoid` file
 
 ```bash
