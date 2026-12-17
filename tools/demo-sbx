@@ -1,0 +1,26 @@
+#!/bin/sh
+# Stand-in for the `sbx` CLI with made-up sandboxes, for screenshots and testing.
+# Point the widget's "sbx command" setting at this file's full path.
+case "$1" in
+ls)
+    cat <<'JSON'
+[
+  {"name": "todo-app", "id": "demo-1", "agent": "claude", "status": "running",
+   "ports": [{"host_ip": "127.0.0.1", "host_port": 5173, "sandbox_port": 5173, "protocol": "tcp4"}],
+   "workspaces": ["/home/chris/git/todo-app"]},
+  {"name": "recipe-api", "id": "demo-2", "agent": "codex", "status": "running",
+   "ports": [{"host_ip": "127.0.0.1", "host_port": 8080, "sandbox_port": 8080, "protocol": "tcp4"}],
+   "workspaces": ["/home/chris/git/recipe-api"]},
+  {"name": "old-experiment", "id": "demo-3", "agent": "claude", "status": "stopped",
+   "workspaces": ["/home/chris/git/old-experiment"]}
+]
+JSON
+    ;;
+exec)
+    printf '4\nMemTotal:        8143208 kB\n'
+    ;;
+*)
+    echo "demo-sbx: unsupported command: $*" >&2
+    exit 1
+    ;;
+esac
