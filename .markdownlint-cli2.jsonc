@@ -1,0 +1,7 @@
+{
+  "config": {
+    // Paragraphs are written one per line.
+    "MD013": false
+  },
+  "ignores": ["node_modules/**"]
+}

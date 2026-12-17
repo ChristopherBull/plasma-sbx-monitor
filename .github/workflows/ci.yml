@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  qml:
+    name: QML lint and format
+    runs-on: ubuntu-latest
+    # Arch has current Qt 6 and the KDE QML modules, so qmllint can resolve every import.
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt and KDE QML modules
+        run: pacman -Syu --noconfirm --needed qt6-declarative kirigami libplasma plasma5support kdeclarative kcmutils
+      - name: qmllint
+        run: /usr/lib/qt6/bin/qmllint package/contents/ui/*.qml package/contents/config/*.qml
+      - name: qmlformat check
+        run: |
+          status=0
+          for f in package/contents/ui/*.qml package/contents/config/*.qml; do
+            if ! /usr/lib/qt6/bin/qmlformat "$f" | diff -u "$f" -; then
+              echo "::error file=$f::Not formatted. Run: qmlformat -i $f"
+              status=1
+            fi
+          done
+          exit $status
+
+  metadata:
+    name: Metadata and version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check metadata.json
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            python3 tools/check-metadata.py "origin/${{ github.base_ref }}"
+          else
+            python3 tools/check-metadata.py
+          fi
+
+  text:
+    name: Spelling and Markdown
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-audit --no-fund cspell@10 @cspell/dict-en-gb markdownlint-cli2
+      - name: Spell check docs (British English)
+        run: npx cspell --no-progress --show-suggestions "**/*.md"
+      - name: Spell check user interface text (British English)
+        run: python3 tools/extract-ui-text.py | npx cspell --no-progress --show-suggestions stdin
+      - name: Markdown lint
+        run: npx markdownlint-cli2 "**/*.md"

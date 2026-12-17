@@ -25,8 +25,7 @@ PlasmaExtras.Representation {
     implicitHeight: contentFitHeight
     readonly property int contentFitHeight: {
         const head = header ? header.implicitHeight : 0;
-        const body = list.count > 0 ? list.contentHeight + list.topMargin + list.bottomMargin
-                                    : Kirigami.Units.gridUnit * 12;
+        const body = list.count > 0 ? list.contentHeight + list.topMargin + list.bottomMargin : Kirigami.Units.gridUnit * 12;
         return Math.max(Kirigami.Units.gridUnit * 8, Math.min(Kirigami.Units.gridUnit * 30, head + body));
     }
     collapseMarginsHint: true
@@ -99,7 +98,10 @@ PlasmaExtras.Representation {
                     border.color: Qt.rgba(ink.r, ink.g, ink.b, 0.07)
                 }
 
-                onBusyStateChanged: if (busyState) confirmingRemove = false
+                onBusyStateChanged: {
+                    if (busyState)
+                        confirmingRemove = false;
+                }
 
                 contentItem: ColumnLayout {
                     spacing: 0
@@ -126,19 +128,25 @@ PlasmaExtras.Representation {
                             PlasmaComponents.Label {
                                 text: {
                                     switch (item.busyState) {
-                                    case "starting": return i18n("starting…");
-                                    case "stopping": return i18n("stopping…");
-                                    case "removing": return i18n("removing…");
+                                    case "starting":
+                                        return i18n("starting…");
+                                    case "stopping":
+                                        return i18n("stopping…");
+                                    case "removing":
+                                        return i18n("removing…");
                                     }
                                     return item.modelData.status;
                                 }
                                 textFormat: Text.PlainText
-                                color: item.busyState ? Kirigami.Theme.highlightColor
-                                     : item.isRunning ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.textColor
+                                color: item.busyState ? Kirigami.Theme.highlightColor : item.isRunning ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.textColor
                             }
                         }
-                        Detail { text: full.monitor.resourceText(item.modelData) }
-                        Detail { text: item.modelData.ports.length ? i18n("Ports: %1", item.modelData.ports.join(", ")) : "" }
+                        Detail {
+                            text: full.monitor.resourceText(item.modelData)
+                        }
+                        Detail {
+                            text: item.modelData.ports.length ? i18n("Ports: %1", item.modelData.ports.join(", ")) : ""
+                        }
                         Detail {
                             text: [item.modelData.agent, item.modelData.workspace].filter(Boolean).join(" · ")
                             elide: Text.ElideMiddle
@@ -167,22 +175,20 @@ PlasmaExtras.Representation {
                             stopped: item.isStopped
                             busy: item.busyState !== ""
                         }
-                        Item { Layout.fillWidth: true }
+                        Item {
+                            Layout.fillWidth: true
+                        }
                         ActionButton {
                             iconName: "code-context"
                             available: item.isRunning && !item.busyState && full.monitor.sshReady && full.monitor.codeAvailable
-                            tip: !full.monitor.sshReady ? i18n("SSH to sandboxes is not set up. Run: sbx setup ssh")
-                               : !full.monitor.codeAvailable ? i18n("VS Code's code command was not found")
-                               : !item.isRunning ? i18n("Start %1 to open it in VS Code", item.modelData.name)
-                               : item.busyState ? "" : i18n("Open %1 in VS Code", item.modelData.name)
+                            tip: !full.monitor.sshReady ? i18n("SSH to sandboxes is not set up. Run: sbx setup ssh") : !full.monitor.codeAvailable ? i18n("VS Code's code command was not found") : !item.isRunning ? i18n("Start %1 to open it in VS Code", item.modelData.name) : item.busyState ? "" : i18n("Open %1 in VS Code", item.modelData.name)
                             onTriggered: full.monitor.openInEditor(item.modelData)
                         }
                         ActionButton {
                             // Monochrome terminal action icon; "utilities-terminal" is a colourful app icon.
                             iconName: "dialog-scripts"
                             available: item.isRunning && !item.busyState
-                            tip: !item.isRunning ? i18n("Start %1 to open a terminal in it", item.modelData.name)
-                               : item.busyState ? "" : i18n("Open a terminal in %1", item.modelData.name)
+                            tip: !item.isRunning ? i18n("Start %1 to open a terminal in it", item.modelData.name) : item.busyState ? "" : i18n("Open a terminal in %1", item.modelData.name)
                             onTriggered: full.monitor.openTerminal(item.modelData)
                         }
                         // Overflow menu: Remove now, more actions later.
@@ -238,8 +244,7 @@ PlasmaExtras.Representation {
                 width: parent.width - Kirigami.Units.gridUnit * 2
                 visible: list.count === 0 && !full.monitor.sbxMissing
                 iconName: full.monitor.errorText ? "dialog-warning" : "folder-docker-symbolic"
-                text: full.monitor.errorText ? full.monitor.summary
-                    : full.monitor.loaded ? i18n("No sandboxes") : i18n("Checking…")
+                text: full.monitor.errorText ? full.monitor.summary : full.monitor.loaded ? i18n("No sandboxes") : i18n("Checking…")
                 explanation: full.monitor.errorText
             }
 
@@ -273,14 +278,10 @@ PlasmaExtras.Representation {
                     // needed for the background; StyledText has no background support.
                     textFormat: Text.RichText
                     function code(command) {
-                        const bg = Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor,
-                                                                          Kirigami.Theme.textColor, 0.15);
-                        return "<span style=\"font-family: '" + Kirigami.Theme.fixedWidthFont.family
-                            + "', monospace; background-color: " + Qt.rgba(bg.r, bg.g, bg.b, 1)
-                            + ";\">&#8202;" + command + "</span>";
+                        const bg = Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.15);
+                        return "<span style=\"font-family: '" + Kirigami.Theme.fixedWidthFont.family + "', monospace; background-color: " + Qt.rgba(bg.r, bg.g, bg.b, 1) + ";\">&#8202;" + command + "</span>";
                     }
-                    text: i18n("Install the %1 command line tool and sign in. If it is already installed, give its full path in this widget's settings (run %2 in a terminal to find it).",
-                               code("sbx"), code("type -p sbx"))
+                    text: i18n("Install the %1 command line tool and sign in. If it is already installed, give its full path in this widget's settings (run %2 in a terminal to find it).", code("sbx"), code("type -p sbx"))
                 }
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
@@ -321,7 +322,7 @@ PlasmaExtras.Representation {
         property bool danger: false
         // Not `enabled`: disabling this wrapper would also disable the tooltip's hover.
         property bool available: true
-        signal triggered()
+        signal triggered
 
         implicitWidth: button.implicitWidth
         implicitHeight: button.implicitHeight
@@ -336,7 +337,9 @@ PlasmaExtras.Representation {
             text: action.tip
             onClicked: action.triggered()
         }
-        HoverHandler { id: hover }
+        HoverHandler {
+            id: hover
+        }
         PlasmaComponents.ToolTip {
             text: action.tip
             visible: hover.hovered && action.tip !== ""
@@ -367,8 +370,7 @@ PlasmaExtras.Representation {
                 current: lifecycle.running
                 currentColor: Kirigami.Theme.positiveTextColor
                 available: lifecycle.stopped && !lifecycle.busy
-                tip: lifecycle.running ? i18n("%1 is running", lifecycle.sandbox.name)
-                   : available ? i18n("Start %1", lifecycle.sandbox.name) : ""
+                tip: lifecycle.running ? i18n("%1 is running", lifecycle.sandbox.name) : available ? i18n("Start %1", lifecycle.sandbox.name) : ""
                 onTriggered: full.monitor.startSandbox(lifecycle.sandbox)
             }
             LifecycleSegment {
@@ -379,8 +381,7 @@ PlasmaExtras.Representation {
                 // shade as the panel strip), so it doesn't look like a raised button.
                 currentColor: Qt.rgba(0, 0, 0, 1)
                 available: lifecycle.running && !lifecycle.busy
-                tip: lifecycle.stopped ? i18n("%1 is stopped", lifecycle.sandbox.name)
-                   : available ? i18n("Stop %1", lifecycle.sandbox.name) : ""
+                tip: lifecycle.stopped ? i18n("%1 is stopped", lifecycle.sandbox.name) : available ? i18n("Stop %1", lifecycle.sandbox.name) : ""
                 onTriggered: full.monitor.stopSandbox(lifecycle.sandbox)
             }
         }
@@ -409,16 +410,12 @@ PlasmaExtras.Representation {
         property color currentColor
         property bool available
         property string tip
-        signal triggered()
+        signal triggered
 
         width: control.segmentWidth
         height: control.height
 
-        readonly property color fill: current
-            ? Qt.rgba(currentColor.r, currentColor.g, currentColor.b, segment.first ? 0.16 : 0.3)
-            : hover.hovered && available
-                ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, mouse.pressed ? 0.35 : 0.2)
-                : "transparent"
+        readonly property color fill: current ? Qt.rgba(currentColor.r, currentColor.g, currentColor.b, segment.first ? 0.16 : 0.3) : hover.hovered && available ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, mouse.pressed ? 0.35 : 0.2) : "transparent"
 
         // Rounded on the outer end only: a pill twice the segment's width, clipped to
         // its outer half. One shape, so the translucent fill never overlaps itself.
@@ -448,7 +445,9 @@ PlasmaExtras.Representation {
             enabled: segment.available
             onClicked: segment.triggered()
         }
-        HoverHandler { id: hover }
+        HoverHandler {
+            id: hover
+        }
         PlasmaComponents.ToolTip {
             text: segment.tip
             visible: hover.hovered && segment.tip !== ""
@@ -471,12 +470,9 @@ PlasmaExtras.Representation {
             readonly property color text: Kirigami.Theme.textColor
             readonly property color accent: Kirigami.Theme.highlightColor
             radius: Kirigami.Units.cornerRadius
-            color: setupButton.down ? Qt.rgba(accent.r, accent.g, accent.b, 0.35)
-                 : setupButton.hovered ? Qt.rgba(accent.r, accent.g, accent.b, 0.2)
-                 : Qt.rgba(text.r, text.g, text.b, 0.08)
+            color: setupButton.down ? Qt.rgba(accent.r, accent.g, accent.b, 0.35) : setupButton.hovered ? Qt.rgba(accent.r, accent.g, accent.b, 0.2) : Qt.rgba(text.r, text.g, text.b, 0.08)
             border.width: 1
-            border.color: setupButton.hovered || setupButton.visualFocus ? accent
-                        : Qt.rgba(text.r, text.g, text.b, 0.3)
+            border.color: setupButton.hovered || setupButton.visualFocus ? accent : Qt.rgba(text.r, text.g, text.b, 0.3)
         }
     }
 }

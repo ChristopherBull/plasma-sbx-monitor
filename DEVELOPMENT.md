@@ -5,7 +5,7 @@ Notes for working on the widget. For installing and using it, see the [README](R
 ## Layout
 
 | Path | What it is |
-|---|---|
+| --- | --- |
 | `package/metadata.json` | Widget id (`net.chrisbull.sbxmonitor`), name and version |
 | `package/contents/ui/main.qml` | State, polling, and every `sbx` command |
 | `package/contents/ui/CompactRepresentation.qml` | Panel icon and summary strip |
@@ -51,14 +51,30 @@ To see the "sbx not found" state, set **sbx command** to something that doesn't 
 - **Disabled buttons don't show tooltips.** Action buttons keep `enabled` on and use their own `available` flag, with a `HoverHandler` for the tooltip.
 - **No hard-coded colours.** Use `Kirigami.Theme` roles, with alpha, so the widget follows the colour scheme.
 
-## Checking QML syntax
+## Checks
 
-Without a Plasma session, `qmlformat` from PySide6 catches syntax errors:
+CI runs on every pull request and on `main`:
+
+| Check | What it does |
+| --- | --- |
+| `qmllint` | Catches QML errors, unknown types and typos in property names, with the real KDE modules installed |
+| `qmlformat` | Fails if a QML file isn't formatted. Fix with `qmlformat -i FILE` |
+| `tools/check-metadata.py` | Checks `metadata.json`, and that `Version` went up if anything in `package/` changed |
+| `cspell` | British English spelling in the Markdown files and in the widget's own text (its `i18n()` strings) |
+| `markdownlint-cli2` | Markdown style. Line length isn't checked |
+
+To run them locally (on Arch, `qmllint` and `qmlformat` are in `/usr/lib/qt6/bin`):
 
 ```bash
-python3 -m venv /tmp/qv && /tmp/qv/bin/pip install pyside6-essentials
-/tmp/qv/bin/pyside6-qmlformat package/contents/ui/FullRepresentation.qml > /dev/null
+/usr/lib/qt6/bin/qmllint package/contents/ui/*.qml package/contents/config/*.qml
+/usr/lib/qt6/bin/qmlformat -i package/contents/ui/*.qml package/contents/config/*.qml
+python3 tools/check-metadata.py origin/main
+npm install --no-save cspell@10 @cspell/dict-en-gb markdownlint-cli2
+npx cspell "**/*.md" && python3 tools/extract-ui-text.py | npx cspell stdin
+npx markdownlint-cli2 "**/*.md"
 ```
+
+Add real words that cspell doesn't know, such as command names, to `words` in `cspell.json`.
 
 ## Releasing
 

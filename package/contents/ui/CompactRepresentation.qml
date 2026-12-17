@@ -38,8 +38,7 @@ MouseArea {
         columnSpacing: Kirigami.Units.smallSpacing
 
         Kirigami.Icon {
-            readonly property int size: Math.min(Kirigami.Units.iconSizes.medium,
-                                                 compact.vertical ? compact.width : compact.height)
+            readonly property int size: Math.min(Kirigami.Units.iconSizes.medium, compact.vertical ? compact.width : compact.height)
             Layout.preferredWidth: size
             Layout.preferredHeight: size
             Layout.alignment: Qt.AlignCenter
@@ -94,10 +93,7 @@ MouseArea {
                 label: "SBX"
                 icon: compact.monitor.errorText ? compact.errorIcon : ""
                 value: String(compact.monitor.runningCount)
-                valueColor: compact.monitor.errorText ? Kirigami.Theme.negativeTextColor
-                          : !compact.active ? Kirigami.Theme.disabledTextColor
-                          : Plasmoid.configuration.stripCustomColor ? Plasmoid.configuration.stripColor
-                          : Kirigami.Theme.positiveTextColor
+                valueColor: compact.monitor.errorText ? Kirigami.Theme.negativeTextColor : !compact.active ? Kirigami.Theme.disabledTextColor : Plasmoid.configuration.stripCustomColor ? Plasmoid.configuration.stripColor : Kirigami.Theme.positiveTextColor
             }
         }
     }
