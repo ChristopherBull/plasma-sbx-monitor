@@ -240,12 +240,19 @@ PlasmaExtras.Representation {
                 }
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
+                    // Plasma's button frame has different margins when pressed, so its
+                    // implicit height changes on click; a fixed height keeps the
+                    // centred message from jumping.
+                    readonly property int buttonHeight: Kirigami.Units.iconSizes.small + Kirigami.Units.largeSpacing * 2
+
                     PlasmaComponents.Button {
+                        Layout.preferredHeight: parent.buttonHeight
                         icon.name: "internet-services"
                         text: i18n("Installation guide")
                         onClicked: Qt.openUrlExternally(full.monitor.installUrl)
                     }
                     PlasmaComponents.Button {
+                        Layout.preferredHeight: parent.buttonHeight
                         icon.name: "configure"
                         text: i18n("Settings…")
                         onClicked: Plasmoid.internalAction("configure").trigger()
