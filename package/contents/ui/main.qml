@@ -14,6 +14,13 @@ PlasmoidItem {
     property bool loaded: false
     // True while the popup (or the full view on the desktop) is on screen.
     property bool detailsVisible: false
+    // Action in progress per sandbox name: "starting", "stopping" or "removing".
+    property var busy: ({})
+    // Last failed action per sandbox name, shown under that sandbox.
+    property var actionErrors: ({})
+    // Whether `sbx setup ssh` has been run and VS Code's `code` command is available.
+    property bool sshReady: false
+    property bool codeAvailable: false
 
     readonly property int runningCount: sandboxes.filter(s => s.status === "running").length
     readonly property string summary: {
@@ -70,7 +77,8 @@ PlasmoidItem {
             name: s.name,
             agent: s.agent || "",
             status: s.status || "",
-            workspace: (s.workspaces && s.workspaces[0]) || "",
+            // Workspaces may carry a ":ro" or ":rw" suffix.
+            workspace: ((s.workspaces && s.workspaces[0]) || "").replace(/:r[ow]$/, ""),
             ports: (s.ports || []).map(p => p.host_port + " → " + p.sandbox_port)
         })).sort((a, b) => (b.status === "running") - (a.status === "running") || a.name.localeCompare(b.name));
 
@@ -121,8 +129,69 @@ PlasmoidItem {
                         : i18np("%1 CPU", "%1 CPUs", r.cpus) + " · " + i18n("%1 GiB memory", (r.memKiB / 1048576).toFixed(1));
     }
 
+    // `sbx setup ssh` makes `ssh NAME.sbx` go through `sbx ssh proxy`.
+    function checkEditorSupport() {
+        const command = pathPrefix
+            + "ssh -G sbx-monitor-probe.sbx 2>/dev/null | grep -qiE '^proxycommand .*sbx.* ssh proxy' && echo ssh; "
+            + "command -v code >/dev/null && echo code; true";
+        runner.run(command, (exitCode, stdout) => {
+            const found = stdout.split(/\s+/);
+            sshReady = found.includes("ssh");
+            codeAvailable = found.includes("code");
+        });
+    }
+
+    function setEntry(map, key, value) {
+        const copy = Object.assign({}, map);
+        if (value === undefined) {
+            delete copy[key];
+        } else {
+            copy[key] = value;
+        }
+        return copy;
+    }
+
+    // Runs an sbx action for one sandbox, then refreshes the list straight away.
+    function runAction(sandbox, state, args, seconds) {
+        if (busy[sandbox.name]) {
+            return;
+        }
+        busy = setEntry(busy, sandbox.name, state);
+        actionErrors = setEntry(actionErrors, sandbox.name, undefined);
+        const command = pathPrefix + "timeout " + seconds + " " + sbx + " " + args + " " + shellQuote(sandbox.name);
+        runner.run(command, (exitCode, stdout, stderr) => {
+            busy = setEntry(busy, sandbox.name, undefined);
+            if (exitCode !== 0) {
+                const reason = exitCode === 124 ? i18n("timed out") : (stderr.trim().split("\n").pop() || i18n("exit code %1", exitCode));
+                actionErrors = setEntry(actionErrors, sandbox.name, reason);
+            }
+            refresh();
+        });
+    }
+
+    function startSandbox(sandbox) {
+        runAction(sandbox, "starting", "run --detach --no-progress --name", 120);
+    }
+
+    function stopSandbox(sandbox) {
+        runAction(sandbox, "stopping", "stop", 60);
+    }
+
+    // Only offered for stopped sandboxes; the popup asks for confirmation first.
+    function removeSandbox(sandbox) {
+        runAction(sandbox, "removing", "rm --force", 60);
+    }
+
+    function openInEditor(sandbox) {
+        const command = pathPrefix + "setsid -f code --remote "
+            + shellQuote("ssh-remote+" + sandbox.name + ".sbx") + " "
+            + shellQuote(sandbox.workspace || "/") + " >/dev/null 2>&1";
+        runner.run(command, () => {});
+    }
+
     onDetailsVisibleChanged: {
         if (detailsVisible) {
+            checkEditorSupport();
             // Retry failed lookups each time the popup is opened.
             const kept = {};
             for (const id in resources) {
