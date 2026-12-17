@@ -236,7 +236,7 @@ PlasmaExtras.Representation {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
                     // Commands styled like Markdown code: fixed-width font on a faint
-                    // background blended from the theme's own colours. Rich text is
+                    // background blended from the theme's own colours, padded by hair spaces. Rich text is
                     // needed for the background; StyledText has no background support.
                     textFormat: Text.RichText
                     function code(command) {
@@ -244,13 +244,16 @@ PlasmaExtras.Representation {
                                                                           Kirigami.Theme.textColor, 0.15);
                         return "<span style=\"font-family: '" + Kirigami.Theme.fixedWidthFont.family
                             + "', monospace; background-color: " + Qt.rgba(bg.r, bg.g, bg.b, 1)
-                            + ";\">&nbsp;" + command + "&nbsp;</span>";
+                            + ";\">&#8202;" + command + "&#8202;</span>";
                     }
                     text: i18n("Install the %1 command line tool and sign in. If it is already installed, give its full path in this widget's settings (run %2 in a terminal to find it).",
                                code("sbx"), code("type -p sbx"))
                 }
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
+                    // Fixed row height, so nothing above can move when a button is pressed.
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 3
+                    Layout.maximumHeight: Layout.preferredHeight
 
                     SetupButton {
                         icon.name: "internet-services"
@@ -336,5 +339,8 @@ PlasmaExtras.Representation {
         rightPadding: Kirigami.Units.largeSpacing
         topPadding: Kirigami.Units.smallSpacing * 1.5
         bottomPadding: Kirigami.Units.smallSpacing * 1.5
+        // Size from content and fixed padding only, never from the (state-dependent) frame.
+        implicitWidth: implicitContentWidth + leftPadding + rightPadding
+        implicitHeight: implicitContentHeight + topPadding + bottomPadding
     }
 }
