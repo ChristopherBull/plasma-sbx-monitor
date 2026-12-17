@@ -23,7 +23,7 @@
             <default>false</default>
         </entry>
         <entry name="stripColor" type="Color">
-            <default>#41daa7</default>
+            <default>#44ddaa</default>
         </entry>
         <entry name="hideWhenIdle" type="Bool">
             <default>false</default>
