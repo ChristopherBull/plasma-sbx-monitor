@@ -61,17 +61,17 @@ MouseArea {
         id: strip
         visible: compact.showStrip
         anchors.centerIn: parent
-        implicitWidth: stripRow.implicitWidth + Kirigami.Units.largeSpacing * 2
-        implicitHeight: Math.min(compact.height, stripRow.implicitHeight + Kirigami.Units.smallSpacing * 1.5)
+        implicitWidth: stripRow.implicitWidth + Kirigami.Units.smallSpacing * 3
+        implicitHeight: Math.min(compact.height, stripRow.implicitHeight + Math.round(Kirigami.Units.smallSpacing * 1.25))
         height: implicitHeight
         width: implicitWidth
         radius: height / 2
         // Matched to the system monitor strip: a recessed well (the panel shaded
-        // 20% darker) with a faint outline of the theme's text colour at 13%.
+        // 20% darker) with a faint outline of the theme's text colour at 15%.
         // Only the theme's own colours plus transparency, so it follows the scheme.
         color: Qt.rgba(0, 0, 0, 0.2)
         border.width: 1
-        border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.13)
+        border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
 
         RowLayout {
             id: stripRow
@@ -92,7 +92,7 @@ MouseArea {
         property string label
         property string value
         property color valueColor
-        spacing: Kirigami.Units.gridUnit
+        spacing: Kirigami.Units.largeSpacing * 2
 
         PlasmaComponents.Label {
             text: stripItem.label
