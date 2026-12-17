@@ -375,7 +375,9 @@ PlasmaExtras.Representation {
                 control: lifecycle
                 iconName: "media-playback-stop"
                 current: lifecycle.stopped
-                currentColor: Kirigami.Theme.textColor
+                // Stopped reads as "pressed in": a darker, sunken fill (the same black
+                // shade as the panel strip), so it doesn't look like a raised button.
+                currentColor: Qt.rgba(0, 0, 0, 1)
                 available: lifecycle.running && !lifecycle.busy
                 tip: lifecycle.stopped ? i18n("%1 is stopped", lifecycle.sandbox.name)
                    : available ? i18n("Stop %1", lifecycle.sandbox.name) : ""
@@ -413,7 +415,7 @@ PlasmaExtras.Representation {
         height: control.height
 
         readonly property color fill: current
-            ? Qt.rgba(currentColor.r, currentColor.g, currentColor.b, segment.first ? 0.16 : 0.12)
+            ? Qt.rgba(currentColor.r, currentColor.g, currentColor.b, segment.first ? 0.16 : 0.3)
             : hover.hovered && available
                 ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, mouse.pressed ? 0.35 : 0.2)
                 : "transparent"
