@@ -122,7 +122,7 @@ PlasmaExtras.Representation {
                         elide: Text.ElideRight
                     }
 
-                    // Start · Stop · Open in VS Code · Remove
+                    // Start · Stop · Open in VS Code · Terminal · Remove
                     RowLayout {
                         visible: !item.confirmingRemove
                         Layout.topMargin: Kirigami.Units.smallSpacing
@@ -154,6 +154,13 @@ PlasmaExtras.Representation {
                                : !item.isRunning ? i18n("Start %1 to open it in VS Code", item.modelData.name)
                                : item.busyState ? "" : i18n("Open %1 in VS Code", item.modelData.name)
                             onTriggered: full.monitor.openInEditor(item.modelData)
+                        }
+                        ActionButton {
+                            iconName: "utilities-terminal"
+                            available: item.isRunning && !item.busyState
+                            tip: !item.isRunning ? i18n("Start %1 to open a terminal in it", item.modelData.name)
+                               : item.busyState ? "" : i18n("Open a terminal in %1", item.modelData.name)
+                            onTriggered: full.monitor.openTerminal(item.modelData)
                         }
                         ActionButton {
                             iconName: "edit-delete"

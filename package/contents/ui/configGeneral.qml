@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as QQC2
+import QtQuick.Layouts
 import org.kde.kcmutils as KCM
 import org.kde.kirigami as Kirigami
 
@@ -8,6 +9,7 @@ KCM.SimpleKCM {
     property alias cfg_showResources: showResources.checked
     property alias cfg_hideWhenIdle: hideWhenIdle.checked
     property alias cfg_sbxPath: sbxPath.text
+    property alias cfg_terminalCommand: terminalCommand.text
 
     Kirigami.FormLayout {
         QQC2.SpinBox {
@@ -31,6 +33,18 @@ KCM.SimpleKCM {
             id: sbxPath
             Kirigami.FormData.label: i18n("sbx command:")
             placeholderText: "sbx"
+        }
+        QQC2.TextField {
+            id: terminalCommand
+            Kirigami.FormData.label: i18n("Terminal:")
+            placeholderText: i18n("KDE's default terminal, with -e")
+        }
+        QQC2.Label {
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 20
+            text: i18n("Leave empty to use the terminal chosen in System Settings. Otherwise give the command that runs a program in a new window; the sandbox shell command is added to the end, e.g. \"konsole -e\", \"kitty\" or \"gnome-terminal --\".")
+            wrapMode: Text.Wrap
+            font: Kirigami.Theme.smallFont
+            opacity: 0.8
         }
     }
 }

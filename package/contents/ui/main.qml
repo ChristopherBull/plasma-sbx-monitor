@@ -189,6 +189,20 @@ PlasmoidItem {
         runner.run(command, () => {});
     }
 
+    // Opens an interactive shell in the sandbox's workspace, in a terminal window.
+    // Uses the terminal chosen in System Settings unless one is configured.
+    function openTerminal(sandbox) {
+        const shell = sbx + " exec -it" + (sandbox.workspace ? " -w " + shellQuote(sandbox.workspace) : "")
+            + " " + shellQuote(sandbox.name) + " sh -c "
+            + shellQuote("command -v bash >/dev/null && exec bash || exec sh");
+        const custom = Plasmoid.configuration.terminalCommand.trim();
+        const command = custom
+            ? pathPrefix + "setsid -f " + custom + " " + shell + " >/dev/null 2>&1"
+            : pathPrefix + "t=$(kreadconfig6 --file kdeglobals --group General --key TerminalApplication 2>/dev/null); "
+              + "setsid -f ${t:-konsole} -e " + shell + " >/dev/null 2>&1";
+        runner.run(command, () => {});
+    }
+
     onDetailsVisibleChanged: {
         if (detailsVisible) {
             checkEditorSupport();

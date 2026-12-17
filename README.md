@@ -4,7 +4,7 @@ A lightweight KDE Plasma 6 widget showing how many [Docker Sandboxes](https://do
 
 - **Panel:** an icon with a count of running sandboxes. It dims when nothing is running, or can be hidden completely.
 - **Popup:** each sandbox's status, allocated CPUs and memory, published ports, agent and workspace.
-- **Actions:** start, stop, open in VS Code and remove, per sandbox. Buttons that don't apply are greyed out, and their tooltip says why.
+- **Actions:** start, stop, open in VS Code, open a terminal and remove, per sandbox. Buttons that don't apply are greyed out, and their tooltip says why.
 - **Low overhead:** one `sbx ls --json` every 30 seconds by default, no animations, and no redraw unless something changes.
 
 ![The widget's popup, listing two running sandboxes and one stopped one](docs/screenshot.png)
@@ -44,6 +44,7 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 | Look up CPU and memory allocation | On | See below |
 | Hide when nothing is running | Off | The widget reappears in panel edit mode |
 | sbx command | `sbx` | Use a full path if Plasma cannot find it |
+| Terminal | Empty | Empty uses the terminal chosen in System Settings, run as `TERMINAL -e`. Otherwise give a command that the shell command is appended to, such as `kitty` or `gnome-terminal --` |
 
 ## Actions
 
@@ -52,6 +53,7 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 | Start | Stopped | `sbx run --detach --name NAME` |
 | Stop | Running | `sbx stop NAME` |
 | Open in VS Code | Running, and SSH set up | `code --remote ssh-remote+NAME.sbx WORKSPACE` |
+| Terminal | Running | `sbx exec -it -w WORKSPACE NAME bash` in a new terminal window |
 | Remove | Stopped, after confirming | `sbx rm --force NAME` |
 
 While a sandbox runs, Start shows as a green indicator instead. Remove needs the sandbox stopped first.
