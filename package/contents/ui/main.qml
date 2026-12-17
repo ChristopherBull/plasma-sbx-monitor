@@ -22,8 +22,15 @@ PlasmoidItem {
     property bool sshReady: false
     property bool codeAvailable: false
 
+    // True when the sbx command itself could not be found or run.
+    property bool sbxMissing: false
+    readonly property string installUrl: "https://docs.docker.com/ai/sandboxes/"
+
     readonly property int runningCount: sandboxes.filter(s => s.status === "running").length
     readonly property string summary: {
+        if (sbxMissing) {
+            return i18n("sbx not found");
+        }
         if (errorText) {
             return i18n("Could not read sandbox status");
         }
@@ -74,7 +81,13 @@ PlasmoidItem {
 
     function handleList(exitCode, stdout, stderr) {
         let parsed;
+        // `timeout` exits 127 when the command is not found and 126 when it can't run.
+        sbxMissing = exitCode === 127 || exitCode === 126;
         try {
+            if (sbxMissing) {
+                throw new Error(i18n("The sbx command \"%1\" could not be found or run.",
+                                     Plasmoid.configuration.sbxPath.trim() || "sbx"));
+            }
             if (exitCode !== 0) {
                 throw new Error(exitCode === 124 ? i18n("sbx did not respond within 15 seconds")
                                                  : stderr.trim() || i18n("sbx exited with code %1", exitCode));

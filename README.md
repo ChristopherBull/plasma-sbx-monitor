@@ -74,6 +74,10 @@ sbx setup ssh
 
 The memory shown is what the sandbox's kernel reports, which is slightly below the amount allocated.
 
+## If sbx is not found
+
+If the widget can't find or run `sbx`, its icon gets an error emblem and the popup explains how to fix it, with links to Docker's installation guide and the widget's settings. Plasma may not see `PATH` changes made in your shell's own config, so a full path in **sbx command** often fixes it. To see this state, set **sbx command** to something that doesn't exist, such as `sbx-missing`.
+
 ## Trying it without real sandboxes
 
 `tools/demo-sbx` is a stand-in for `sbx` that reports three made-up sandboxes. Set the widget's **sbx command** setting to its full path, for example `/home/you/plasma-sbx-monitor/tools/demo-sbx`, to see the widget populated. Clear the setting to go back to the real `sbx`.

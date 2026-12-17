@@ -14,6 +14,8 @@ MouseArea {
     // The strip only fits a horizontal panel; vertical panels keep the icon.
     readonly property bool showStrip: Plasmoid.configuration.panelStyle === 1 && !vertical
     readonly property Item shown: showStrip ? strip : row
+    // Theme emblems: error when sbx is missing, warning for other failures.
+    readonly property string errorIcon: monitor.sbxMissing ? "emblem-error" : "emblem-warning"
 
     Layout.minimumWidth: vertical ? 0 : shown.implicitWidth + Kirigami.Units.smallSpacing * 2
     Layout.minimumHeight: vertical ? shown.implicitHeight + Kirigami.Units.smallSpacing * 2 : 0
@@ -43,12 +45,22 @@ MouseArea {
             Layout.alignment: Qt.AlignCenter
             source: Plasmoid.icon
             fallback: "package-x-generic"
-            opacity: compact.active ? 1 : 0.5
+            opacity: compact.active && !compact.monitor.errorText ? 1 : 0.5
+
+            // Error badge over the icon's corner.
+            Kirigami.Icon {
+                visible: compact.monitor.errorText !== ""
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                width: Math.round(parent.width * 0.6)
+                height: width
+                source: compact.errorIcon
+            }
         }
         PlasmaComponents.Label {
             Layout.alignment: Qt.AlignCenter
-            visible: compact.active
-            text: compact.monitor.errorText ? "!" : compact.monitor.runningCount
+            visible: compact.active && !compact.monitor.errorText
+            text: compact.monitor.runningCount
             textFormat: Text.PlainText
             font.bold: true
         }
@@ -80,7 +92,8 @@ MouseArea {
 
             StripItem {
                 label: "SBX"
-                value: compact.monitor.errorText ? "!" : String(compact.monitor.runningCount)
+                icon: compact.monitor.errorText ? compact.errorIcon : ""
+                value: String(compact.monitor.runningCount)
                 valueColor: compact.monitor.errorText ? Kirigami.Theme.negativeTextColor
                           : !compact.active ? Kirigami.Theme.disabledTextColor
                           : Plasmoid.configuration.stripCustomColor ? Plasmoid.configuration.stripColor
@@ -94,6 +107,8 @@ MouseArea {
         property string label
         property string value
         property color valueColor
+        // When set, shown instead of the value (e.g. an error emblem).
+        property string icon
         spacing: Kirigami.Units.largeSpacing * 2
 
         PlasmaComponents.Label {
@@ -102,7 +117,14 @@ MouseArea {
             font: Kirigami.Theme.smallFont
             opacity: 0.5
         }
+        Kirigami.Icon {
+            visible: stripItem.icon !== ""
+            source: stripItem.icon
+            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+        }
         PlasmaComponents.Label {
+            visible: stripItem.icon === ""
             text: stripItem.value
             textFormat: Text.PlainText
             font.pointSize: Kirigami.Theme.smallFont.pointSize
