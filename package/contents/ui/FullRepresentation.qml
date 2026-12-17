@@ -101,7 +101,7 @@ PlasmaExtras.Representation {
                                 HoverHandler { id: cloneHover }
                                 PlasmaComponents.ToolTip {
                                     visible: cloneHover.hovered
-                                    text: i18n("Works on a private git clone. Changes reach your folder only when you pull them, e.g. from the git remote \"sandbox-%1\".", item.modelData.name)
+                                    text: i18n("Works on a private git clone. Its commits reach your repo only when you fetch them, with \"git fetch sandbox-%1\" while it is running.", item.modelData.name)
                                 }
                             }
                             PlasmaComponents.BusyIndicator {
@@ -200,7 +200,7 @@ PlasmaExtras.Representation {
                         PlasmaComponents.Label {
                             Layout.fillWidth: true
                             text: item.modelData.isClone
-                                ? i18n("Remove this clone? Any work not pulled back to your repo is lost.")
+                                ? i18n("Remove this clone? Commits not yet fetched into your repo are lost. Start it and run \"git fetch sandbox-%1\" first if you need them.", item.modelData.name)
                                 : i18n("Remove this sandbox? Your workspace files stay.")
                             color: item.modelData.isClone ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
                             textFormat: Text.PlainText

@@ -58,7 +58,7 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 | Terminal | Running | `sbx exec -it -w WORKSPACE NAME bash` in a new terminal window |
 | Remove | Stopped, after confirming | `sbx rm --force NAME` |
 
-Sandboxes created with `sbx run --clone` are tagged **clone**: they work on a private git clone, so their changes reach your folder only when you pull them back. Removing one asks for confirmation with a warning that unpulled work is lost.
+Sandboxes created with `sbx run --clone` are tagged **clone**: they work on a private git clone, so their commits reach your repo only when you fetch them (`git fetch sandbox-NAME`, while the sandbox runs). Removing one warns that unfetched commits are lost. Clones are detected from their read-only mount at `/run/sandbox/source`, which sbx does not document, so this may need updating for future sbx versions.
 
 While a sandbox runs, Start shows as a green indicator instead. Remove needs the sandbox stopped first.
 
