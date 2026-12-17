@@ -1,13 +1,20 @@
 name: Release
 
-# Push a tag such as v1.4.1 (matching Version in package/metadata.json) to publish
-# a GitHub release with the .plasmoid file attached.
+# On every push to main, publish a release for the version in package/metadata.json
+# if it has no tag yet. CI requires a version bump for any change to package/, so
+# each merge that changes the widget becomes a release. Already-tagged versions are
+# skipped. Can also be run by hand from the Actions tab.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -16,19 +23,28 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check the tag matches the widget version
-        run: |
-          version=$(python3 -c 'import json; print(json.load(open("package/metadata.json"))["KPlugin"]["Version"])')
-          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match Version ${version} in package/metadata.json"
-            exit 1
-          fi
       - run: python3 tools/check-metadata.py
-      - name: Build the .plasmoid
-        id: build
-        run: echo "file=$(tools/build-plasmoid.sh)" >> "$GITHUB_OUTPUT"
-      - name: Publish the release
+      - name: Find the version and whether it is already released
+        id: version
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 -c 'import json; print(json.load(open("package/metadata.json"))["KPlugin"]["Version"])')
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "v$version is already released; nothing to do."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build the .plasmoid
+        id: build
+        if: steps.version.outputs.exists == 'false'
+        run: echo "file=$(tools/build-plasmoid.sh)" >> "$GITHUB_OUTPUT"
+      - name: Tag and publish the release
+        if: steps.version.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
           FILE: ${{ steps.build.outputs.file }}
-        run: gh release create "$GITHUB_REF_NAME" "$FILE" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$TAG" "$FILE" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --generate-notes

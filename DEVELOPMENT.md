@@ -78,13 +78,8 @@ Add real words that cspell doesn't know, such as command names, to `words` in `c
 
 ## Releasing
 
-1. Bump `Version` in `package/metadata.json` (CI insists on this for any change to `package/`) and merge.
-2. Tag the merge commit with the same version and push the tag:
+Releases are automatic. Every change to `package/` must bump `Version` in `package/metadata.json` (CI checks this). When it reaches `main`, the release workflow sees that the version has no release yet, tags the commit `vVERSION`, builds the `.plasmoid` and publishes a GitHub release with it attached and notes generated from the merged pull requests. Pushes that don't change the version do nothing.
 
-   ```bash
-   git tag v1.4.1 && git push origin v1.4.1
-   ```
-
-The release workflow checks the tag matches `Version`, builds the `.plasmoid` and publishes a GitHub release with it attached and notes generated from the merged pull requests.
+To retry a failed release, run the **Release** workflow by hand from the Actions tab.
 
 To build the file locally, run `tools/build-plasmoid.sh`. It writes `dist/sbx-monitor-VERSION.plasmoid`.
