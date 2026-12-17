@@ -6,6 +6,8 @@ A lightweight KDE Plasma 6 widget showing how many [Docker Sandboxes](https://do
 - **Popup:** each sandbox's status, allocated CPUs and memory, published ports, agent and workspace.
 - **Low overhead:** one `sbx ls --json` every 30 seconds by default, no animations, and no redraw unless something changes.
 
+![The widget's popup, listing two running sandboxes and one stopped one](docs/screenshot.png)
+
 ## Requirements
 
 - KDE Plasma 6
