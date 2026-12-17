@@ -31,8 +31,14 @@ PlasmoidItem {
     }
 
     Plasmoid.icon: "folder-docker-symbolic"
-    Plasmoid.status: Plasmoid.configuration.hideWhenIdle && loaded && !errorText && runningCount === 0
-        ? PlasmaCore.Types.HiddenStatus : PlasmaCore.Types.ActiveStatus
+    // "Hide when nothing is running" is in effect.
+    readonly property bool idleHidden: Plasmoid.configuration.hideWhenIdle && loaded && !errorText && runningCount === 0
+    // Panel edit mode, where hidden widgets must stay reachable.
+    readonly property bool editMode: !!(Plasmoid.containment && Plasmoid.containment.corona
+                                        && Plasmoid.containment.corona.editMode)
+    // Hidden status lets the panel (or system tray) hide the widget. Not every
+    // panel honours it, so the compact view also collapses itself (see collapsed).
+    Plasmoid.status: idleHidden ? PlasmaCore.Types.HiddenStatus : PlasmaCore.Types.ActiveStatus
     toolTipMainText: i18n("Docker Sandboxes")
     toolTipSubText: summary
 
