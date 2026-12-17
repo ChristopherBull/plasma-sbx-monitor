@@ -33,9 +33,9 @@ journalctl --user -f -u plasma-plasmashell
 
 ## Testing without real sandboxes
 
-`tools/demo-sbx` stands in for `sbx` and reports three made-up sandboxes, two running and one stopped. Set the widget's **sbx command** setting to its full path, for example `/home/you/plasma-sbx-monitor/tools/demo-sbx`. Start, Stop and Remove pause for two seconds and change nothing. Clear the setting to go back to the real `sbx`.
+`tools/demo-sbx` stands in for `sbx` and reports three made-up sandboxes, two running and one stopped. Set the widget's **sbx program** setting to its full path, for example `/home/you/plasma-sbx-monitor/tools/demo-sbx`. Start, Stop and Remove pause for two seconds and change nothing. Clear the setting to go back to the real `sbx`.
 
-To see the "sbx not found" state, set **sbx command** to something that doesn't exist, such as `sbx-missing`.
+To see the "sbx not found" state, set **sbx program** to something that doesn't exist, such as `sbx-missing`.
 
 ## How allocation is read
 

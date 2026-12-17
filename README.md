@@ -51,13 +51,13 @@ Settings are grouped into three sections.
 
 | Section | Setting | Default | Notes |
 | --- | --- | --- | --- |
-| Panel | Show | Icon and count | Or a summary strip. Vertical panels always use the icon |
-| Panel | Running count colour | Theme | Summary strip only. Off uses the colour scheme's "positive" colour |
-| Panel | Hide when nothing is running | Off | The widget reappears in panel edit mode |
-| Updates | Check every | 30 seconds | Minimum 5 |
-| Updates | Show CPUs and memory of running sandboxes | On | See below |
-| Commands | sbx command | `sbx` | Use a full path if Plasma cannot find it |
-| Commands | Terminal | Empty | Empty uses the terminal chosen in System Settings, run as `TERMINAL -e`. Otherwise give a command that the shell command is appended to, such as `kitty` or `gnome-terminal --` |
+| Panel appearance | Panel shows | Icon with running count | Or a text strip, `SBX n`. Vertical panels always use the icon |
+| Panel appearance | Count colour | Off | Text strip only. Off uses the colour scheme's "positive" colour |
+| Panel appearance | When idle | Off | Hides the widget when no sandboxes are running. It reappears in panel edit mode |
+| Sandbox information | Refresh every | 30 seconds | Minimum 5 |
+| Sandbox information | CPU and memory | On | See below |
+| Programs | sbx program | `sbx` | Use a full path if Plasma cannot find it |
+| Programs | Terminal command | Empty | Empty uses the terminal chosen in System Settings, run as `TERMINAL -e`. Otherwise give a command that the shell command is appended to, such as `kitty` or `gnome-terminal --` |
 
 ## Actions
 
@@ -79,11 +79,11 @@ sbx setup ssh
 
 ## How allocation is read
 
-`sbx ls --json` doesn't report CPU or memory, so the widget asks each running sandbox briefly, only while the popup is open. `sbx exec` starts a stopped sandbox, so in a rare race a sandbox that has just stopped could be restarted; turn **Show CPUs and memory of running sandboxes** off to rule this out. The memory shown is slightly below the amount allocated.
+`sbx ls --json` doesn't report CPU or memory, so the widget asks each running sandbox briefly, only while the popup is open. `sbx exec` starts a stopped sandbox, so in a rare race a sandbox that has just stopped could be restarted; turn **CPU and memory** off to rule this out. The memory shown is slightly below the amount allocated.
 
 ## If sbx is not found
 
-If the widget can't find or run `sbx`, its icon gets an error emblem and the popup explains how to fix it, with links to Docker's installation guide and the widget's settings. Plasma may not see `PATH` changes made in your shell's own config, so a full path in **sbx command** often fixes it.
+If the widget can't find or run `sbx`, its icon gets an error emblem and the popup explains how to fix it, with links to Docker's installation guide and the widget's settings. Plasma may not see `PATH` changes made in your shell's own config, so a full path in **sbx program** often fixes it.
 
 ## Development
 
