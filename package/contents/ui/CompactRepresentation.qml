@@ -82,7 +82,9 @@ MouseArea {
                 label: "SBX"
                 value: compact.monitor.errorText ? "!" : String(compact.monitor.runningCount)
                 valueColor: compact.monitor.errorText ? Kirigami.Theme.negativeTextColor
-                          : compact.active ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.disabledTextColor
+                          : !compact.active ? Kirigami.Theme.disabledTextColor
+                          : Plasmoid.configuration.stripCustomColor ? Plasmoid.configuration.stripColor
+                          : Kirigami.Theme.positiveTextColor
             }
         }
     }
@@ -98,7 +100,7 @@ MouseArea {
             text: stripItem.label
             textFormat: Text.PlainText
             font: Kirigami.Theme.smallFont
-            opacity: 0.6
+            opacity: 0.5
         }
         PlasmaComponents.Label {
             text: stripItem.value
