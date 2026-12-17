@@ -4,7 +4,8 @@ A lightweight KDE Plasma 6 widget showing how many [Docker Sandboxes](https://do
 
 - **Panel:** an icon with a count of running sandboxes, or a summary strip such as `SBX 2`. It dims when nothing is running, or can be hidden completely.
 - **Popup:** each sandbox's status, allocated CPUs and memory, published ports, agent and workspace.
-- **Actions:** start, stop, open in VS Code, open a terminal and remove, per sandbox. Buttons that don't apply are greyed out, and their tooltip says why.
+- **Actions:** a joined Start | Stop control, open in VS Code, open a terminal, and a ⋯ menu with Remove, per sandbox. Buttons that don't apply are greyed out, and their tooltip says why.
+- **Auto height:** the popup grows with the list, then scrolls.
 - **Low overhead:** one `sbx ls --json` every 30 seconds by default, no animations, and no redraw unless something changes.
 
 ![The widget's popup, listing two running sandboxes and one stopped one](docs/screenshot.png)
@@ -56,9 +57,9 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 | Stop | Running | `sbx stop NAME` |
 | Open in VS Code | Running, and SSH set up | `code --remote ssh-remote+NAME.sbx WORKSPACE` |
 | Terminal | Running | `sbx exec -it -w WORKSPACE NAME bash` in a new terminal window |
-| Remove | Stopped, after confirming | `sbx rm --force NAME` |
+| Remove (⋯ menu) | Stopped, after confirming | `sbx rm --force NAME` |
 
-While a sandbox runs, Start shows as a green indicator instead. Remove needs the sandbox stopped first.
+The segment for the current state is filled: Start in green while running, Stop in grey while stopped. Remove needs the sandbox stopped first.
 
 Open in VS Code needs the [Remote - SSH](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh) extension, the `code` command on your `PATH`, and SSH access to sandboxes, which you set up once with:
 

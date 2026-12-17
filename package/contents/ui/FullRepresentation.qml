@@ -11,14 +11,20 @@ PlasmaExtras.Representation {
     required property var monitor
 
     Layout.minimumWidth: Kirigami.Units.gridUnit * 16
-    Layout.minimumHeight: Kirigami.Units.gridUnit * 10
+    Layout.minimumHeight: Kirigami.Units.gridUnit * 8
     Layout.preferredWidth: Kirigami.Units.gridUnit * 22
-    Layout.preferredHeight: Kirigami.Units.gridUnit * 16
+    Layout.preferredHeight: contentFitHeight
     Layout.maximumWidth: Kirigami.Units.gridUnit * 40
-    // Fixed implicit size, so long names or paths can't widen the popup's content
-    // beyond the popup itself.
+    // Fixed implicit width, so long names or paths can't widen the popup's content
+    // beyond the popup itself. Height follows the list, up to a cap, then scrolls.
     implicitWidth: Kirigami.Units.gridUnit * 22
-    implicitHeight: Kirigami.Units.gridUnit * 16
+    implicitHeight: contentFitHeight
+    readonly property int contentFitHeight: {
+        const head = header ? header.implicitHeight : 0;
+        const body = list.count > 0 ? list.contentHeight + list.topMargin + list.bottomMargin
+                                    : Kirigami.Units.gridUnit * 12;
+        return Math.max(Kirigami.Units.gridUnit * 8, Math.min(Kirigami.Units.gridUnit * 30, head + body));
+    }
     collapseMarginsHint: true
 
     Component.onCompleted: monitor.detailsVisible = visible
@@ -53,6 +59,11 @@ PlasmaExtras.Representation {
             id: list
             clip: true
             model: full.monitor.sandboxes
+            spacing: Kirigami.Units.smallSpacing
+            topMargin: Kirigami.Units.smallSpacing
+            bottomMargin: Kirigami.Units.smallSpacing
+            leftMargin: Kirigami.Units.smallSpacing
+            rightMargin: Kirigami.Units.smallSpacing
 
             delegate: PlasmaComponents.ItemDelegate {
                 id: item
@@ -63,9 +74,18 @@ PlasmaExtras.Representation {
                 readonly property string actionError: full.monitor.actionErrors[modelData.name] || ""
                 property bool confirmingRemove: false
 
-                width: ListView.view.width
+                width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
                 hoverEnabled: false
                 down: false
+
+                // Each sandbox is a faint card, drawn from theme colours.
+                background: Rectangle {
+                    readonly property color ink: Kirigami.Theme.textColor
+                    radius: Kirigami.Units.cornerRadius
+                    color: Qt.rgba(ink.r, ink.g, ink.b, 0.035)
+                    border.width: 1
+                    border.color: Qt.rgba(ink.r, ink.g, ink.b, 0.07)
+                }
 
                 onBusyStateChanged: if (busyState) confirmingRemove = false
 
@@ -123,30 +143,19 @@ PlasmaExtras.Representation {
                         elide: Text.ElideRight
                     }
 
-                    // Start · Stop · Open in VS Code · Terminal · Remove
+                    // [Start | Stop]   ...   VS Code · Terminal · ⋯ (Remove)
                     RowLayout {
                         visible: !item.confirmingRemove
                         Layout.topMargin: Kirigami.Units.smallSpacing
                         spacing: 0
 
-                        ActionButton {
-                            visible: !item.isRunning
-                            iconName: "media-playback-start"
-                            available: item.isStopped && !item.busyState
-                            tip: available ? i18n("Start %1", item.modelData.name) : ""
-                            onTriggered: full.monitor.startSandbox(item.modelData)
+                        LifecycleControl {
+                            sandbox: item.modelData
+                            running: item.isRunning
+                            stopped: item.isStopped
+                            busy: item.busyState !== ""
                         }
-                        // While running, Start becomes a green status indicator.
-                        StatusSlot {
-                            visible: item.isRunning
-                            tip: i18n("%1 is running", item.modelData.name)
-                        }
-                        ActionButton {
-                            iconName: "media-playback-stop"
-                            available: item.isRunning && !item.busyState
-                            tip: available ? i18n("Stop %1", item.modelData.name) : ""
-                            onTriggered: full.monitor.stopSandbox(item.modelData)
-                        }
+                        Item { Layout.fillWidth: true }
                         ActionButton {
                             iconName: "code-context"
                             available: item.isRunning && !item.busyState && full.monitor.sshReady && full.monitor.codeAvailable
@@ -164,13 +173,24 @@ PlasmaExtras.Representation {
                                : item.busyState ? "" : i18n("Open a terminal in %1", item.modelData.name)
                             onTriggered: full.monitor.openTerminal(item.modelData)
                         }
+                        // Overflow menu: Remove now, more actions later.
                         ActionButton {
-                            iconName: "edit-delete"
-                            danger: true
-                            available: item.isStopped && !item.busyState
-                            tip: item.isRunning ? i18n("Stop %1 first to remove it", item.modelData.name)
-                               : available ? i18n("Remove %1", item.modelData.name) : ""
-                            onTriggered: item.confirmingRemove = true
+                            id: moreButton
+                            iconName: "overflow-menu"
+                            available: !item.busyState
+                            tip: i18n("More actions")
+                            onTriggered: moreMenu.openRelative()
+
+                            PlasmaExtras.Menu {
+                                id: moreMenu
+                                visualParent: moreButton
+                                PlasmaExtras.MenuItem {
+                                    icon: "edit-delete"
+                                    text: item.isRunning ? i18n("Remove… (stop it first)") : i18n("Remove…")
+                                    enabled: item.isStopped && !item.busyState
+                                    onClicked: item.confirmingRemove = true
+                                }
+                            }
                         }
                     }
 
@@ -311,24 +331,112 @@ PlasmaExtras.Representation {
         }
     }
 
-    component StatusSlot: Item {
-        id: slot
-        property string tip
-        implicitWidth: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 4
-        implicitHeight: implicitWidth
+    // Start | Stop as one joined control with rounded outer ends. The segment for the
+    // current state is filled (green while running, faint grey while stopped); the
+    // other segment is the action, tinted with the highlight colour on hover.
+    component LifecycleControl: Item {
+        id: lifecycle
+        property var sandbox
+        property bool running
+        property bool stopped
+        property bool busy
+        readonly property int segmentWidth: Kirigami.Units.iconSizes.small + Kirigami.Units.largeSpacing * 2
+        readonly property color ink: Kirigami.Theme.textColor
 
+        implicitWidth: segmentWidth * 2
+        implicitHeight: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 3
+
+        Row {
+            anchors.fill: parent
+            LifecycleSegment {
+                control: lifecycle
+                first: true
+                iconName: "media-playback-start"
+                current: lifecycle.running
+                currentColor: Kirigami.Theme.positiveTextColor
+                available: lifecycle.stopped && !lifecycle.busy
+                tip: lifecycle.running ? i18n("%1 is running", lifecycle.sandbox.name)
+                   : available ? i18n("Start %1", lifecycle.sandbox.name) : ""
+                onTriggered: full.monitor.startSandbox(lifecycle.sandbox)
+            }
+            LifecycleSegment {
+                control: lifecycle
+                iconName: "media-playback-stop"
+                current: lifecycle.stopped
+                currentColor: Kirigami.Theme.textColor
+                available: lifecycle.running && !lifecycle.busy
+                tip: lifecycle.stopped ? i18n("%1 is stopped", lifecycle.sandbox.name)
+                   : available ? i18n("Stop %1", lifecycle.sandbox.name) : ""
+                onTriggered: full.monitor.stopSandbox(lifecycle.sandbox)
+            }
+        }
+        // Outline and divider drawn on top of the segment fills.
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: "transparent"
+            border.width: 1
+            border.color: Qt.rgba(lifecycle.ink.r, lifecycle.ink.g, lifecycle.ink.b, 0.25)
+        }
+        Rectangle {
+            x: lifecycle.segmentWidth
+            width: 1
+            height: parent.height
+            color: Qt.rgba(lifecycle.ink.r, lifecycle.ink.g, lifecycle.ink.b, 0.25)
+        }
+    }
+
+    component LifecycleSegment: Item {
+        id: segment
+        required property Item control
+        property bool first: false
+        property string iconName
+        property bool current
+        property color currentColor
+        property bool available
+        property string tip
+        signal triggered()
+
+        width: control.segmentWidth
+        height: control.height
+
+        readonly property color fill: current
+            ? Qt.rgba(currentColor.r, currentColor.g, currentColor.b, segment.first ? 0.16 : 0.12)
+            : hover.hovered && available
+                ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, mouse.pressed ? 0.35 : 0.2)
+                : "transparent"
+
+        // Rounded on the outer end only: a pill, with its inner half squared off.
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: segment.fill
+        }
+        Rectangle {
+            x: segment.first ? parent.width / 2 : 0
+            width: parent.width / 2
+            height: parent.height
+            color: segment.fill
+        }
         Kirigami.Icon {
             anchors.centerIn: parent
             width: Kirigami.Units.iconSizes.small
             height: width
-            source: "media-playback-start"
-            color: Kirigami.Theme.positiveTextColor
+            source: segment.iconName
             isMask: true
+            color: segment.current && segment.first ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.textColor
+            opacity: segment.current || segment.available ? 1 : 0.35
         }
-        HoverHandler { id: slotHover }
+        MouseArea {
+            id: mouse
+            anchors.fill: parent
+            enabled: segment.available
+            onClicked: segment.triggered()
+        }
+        HoverHandler { id: hover }
         PlasmaComponents.ToolTip {
-            text: slot.tip
-            visible: slotHover.hovered
+            text: segment.tip
+            visible: hover.hovered && segment.tip !== ""
         }
     }
 
