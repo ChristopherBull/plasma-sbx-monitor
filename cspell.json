@@ -1,0 +1,38 @@
+{
+  "version": "0.2",
+  "language": "en-GB",
+  "import": [
+    "@cspell/dict-en-gb/cspell-ext.json"
+  ],
+  "files": [
+    "**/*.md"
+  ],
+  "ignorePaths": [
+    "LICENSE",
+    "node_modules/**"
+  ],
+  "words": [
+    "chrisbull",
+    "cspell",
+    "gotchas",
+    "journalctl",
+    "Kirigami",
+    "kitty",
+    "konsole",
+    "kpackagetool",
+    "markdownlint",
+    "meminfo",
+    "nproc",
+    "Plasma5Support",
+    "plasmashell",
+    "plasmoid",
+    "Plasmoid",
+    "proc",
+    "pyside",
+    "qmlformat",
+    "qmllint",
+    "sbx",
+    "sbxmonitor",
+    "venv"
+  ]
+}

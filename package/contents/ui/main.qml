@@ -51,7 +51,10 @@ PlasmoidItem {
     }
     onIdleHiddenChanged: applyStatus()
     // Re-apply once the popup has closed and Plasma has restored its saved status.
-    onExpandedChanged: if (!expanded) statusTimer.restart()
+    onExpandedChanged: {
+        if (!expanded)
+            statusTimer.restart();
+    }
     Component.onCompleted: applyStatus()
 
     Timer {
@@ -63,8 +66,12 @@ PlasmoidItem {
     toolTipMainText: i18n("Docker Sandboxes")
     toolTipSubText: summary
 
-    compactRepresentation: CompactRepresentation { monitor: root }
-    fullRepresentation: FullRepresentation { monitor: root }
+    compactRepresentation: CompactRepresentation {
+        monitor: root
+    }
+    fullRepresentation: FullRepresentation {
+        monitor: root
+    }
 
     // Plasma may not inherit PATH additions made in a shell's own config (e.g. fish).
     readonly property string pathPrefix: 'PATH="$PATH:$HOME/.local/bin:/usr/local/bin:/home/linuxbrew/.linuxbrew/bin" '
@@ -85,12 +92,10 @@ PlasmoidItem {
         sbxMissing = exitCode === 127 || exitCode === 126;
         try {
             if (sbxMissing) {
-                throw new Error(i18n("The sbx command \"%1\" could not be found or run.",
-                                     Plasmoid.configuration.sbxPath.trim() || "sbx"));
+                throw new Error(i18n("The sbx command \"%1\" could not be found or run.", Plasmoid.configuration.sbxPath.trim() || "sbx"));
             }
             if (exitCode !== 0) {
-                throw new Error(exitCode === 124 ? i18n("sbx did not respond within 15 seconds")
-                                                 : stderr.trim() || i18n("sbx exited with code %1", exitCode));
+                throw new Error(exitCode === 124 ? i18n("sbx did not respond within 15 seconds") : stderr.trim() || i18n("sbx exited with code %1", exitCode));
             }
             parsed = JSON.parse(stdout.trim() || "[]") || [];
             if (!Array.isArray(parsed)) {
@@ -108,14 +113,14 @@ PlasmoidItem {
         applyStatus();
 
         const next = parsed.map(s => ({
-            id: s.id || s.name,
-            name: s.name,
-            agent: s.agent || "",
-            status: s.status || "",
-            // Workspaces may carry a ":ro" or ":rw" suffix.
-            workspace: ((s.workspaces && s.workspaces[0]) || "").replace(/:r[ow]$/, ""),
-            ports: (s.ports || []).map(p => p.host_port + " → " + p.sandbox_port)
-        })).sort((a, b) => (b.status === "running") - (a.status === "running") || a.name.localeCompare(b.name));
+                    id: s.id || s.name,
+                    name: s.name,
+                    agent: s.agent || "",
+                    status: s.status || "",
+                    // Workspaces may carry a ":ro" or ":rw" suffix.
+                    workspace: ((s.workspaces && s.workspaces[0]) || "").replace(/:r[ow]$/, ""),
+                    ports: (s.ports || []).map(p => p.host_port + " → " + p.sandbox_port)
+                })).sort((a, b) => (b.status === "running") - (a.status === "running") || a.name.localeCompare(b.name));
 
         // Only touch the UI when something really changed, so idle polls never repaint.
         if (JSON.stringify(next) !== JSON.stringify(sandboxes)) {
@@ -142,13 +147,18 @@ PlasmoidItem {
 
     function queryResources(sandbox) {
         const probe = "nproc; grep MemTotal: /proc/meminfo";
-        const command = pathPrefix + "timeout 15 " + sbx + " exec --no-progress "
-            + shellQuote(sandbox.name) + " sh -c " + shellQuote(probe);
+        const command = pathPrefix + "timeout 15 " + sbx + " exec --no-progress " + shellQuote(sandbox.name) + " sh -c " + shellQuote(probe);
         runner.run(command, (exitCode, stdout) => {
             const match = stdout.match(/^\s*(\d+)\s+MemTotal:\s+(\d+)/);
-            const entry = exitCode === 0 && match
-                ? { cpus: parseInt(match[1]), memKiB: parseInt(match[2]) } : { failed: true };
-            resources = Object.assign({}, resources, { [sandbox.id]: entry });
+            const entry = exitCode === 0 && match ? {
+                cpus: parseInt(match[1]),
+                memKiB: parseInt(match[2])
+            } : {
+                failed: true
+            };
+            resources = Object.assign({}, resources, {
+                [sandbox.id]: entry
+            });
         });
     }
 
@@ -160,15 +170,12 @@ PlasmoidItem {
         if (!r) {
             return i18n("Checking allocation…");
         }
-        return r.failed ? i18n("Allocation unavailable")
-                        : i18np("%1 CPU", "%1 CPUs", r.cpus) + " · " + i18n("%1 GiB memory", (r.memKiB / 1048576).toFixed(1));
+        return r.failed ? i18n("Allocation unavailable") : i18np("%1 CPU", "%1 CPUs", r.cpus) + " · " + i18n("%1 GiB memory", (r.memKiB / 1048576).toFixed(1));
     }
 
     // `sbx setup ssh` makes `ssh NAME.sbx` go through `sbx ssh proxy`.
     function checkEditorSupport() {
-        const command = pathPrefix
-            + "ssh -G sbx-monitor-probe.sbx 2>/dev/null | grep -qiE '^proxycommand .*sbx.* ssh proxy' && echo ssh; "
-            + "command -v code >/dev/null && echo code; true";
+        const command = pathPrefix + "ssh -G sbx-monitor-probe.sbx 2>/dev/null | grep -qiE '^proxycommand .*sbx.* ssh proxy' && echo ssh; " + "command -v code >/dev/null && echo code; true";
         runner.run(command, (exitCode, stdout) => {
             const found = stdout.split(/\s+/);
             sshReady = found.includes("ssh");
@@ -218,23 +225,16 @@ PlasmoidItem {
     }
 
     function openInEditor(sandbox) {
-        const command = pathPrefix + "setsid -f code --remote "
-            + shellQuote("ssh-remote+" + sandbox.name + ".sbx") + " "
-            + shellQuote(sandbox.workspace || "/") + " >/dev/null 2>&1";
+        const command = pathPrefix + "setsid -f code --remote " + shellQuote("ssh-remote+" + sandbox.name + ".sbx") + " " + shellQuote(sandbox.workspace || "/") + " >/dev/null 2>&1";
         runner.run(command, () => {});
     }
 
     // Opens an interactive shell in the sandbox's workspace, in a terminal window.
     // Uses the terminal chosen in System Settings unless one is configured.
     function openTerminal(sandbox) {
-        const shell = sbx + " exec -it" + (sandbox.workspace ? " -w " + shellQuote(sandbox.workspace) : "")
-            + " " + shellQuote(sandbox.name) + " sh -c "
-            + shellQuote("command -v bash >/dev/null && exec bash || exec sh");
+        const shell = sbx + " exec -it" + (sandbox.workspace ? " -w " + shellQuote(sandbox.workspace) : "") + " " + shellQuote(sandbox.name) + " sh -c " + shellQuote("command -v bash >/dev/null && exec bash || exec sh");
         const custom = Plasmoid.configuration.terminalCommand.trim();
-        const command = custom
-            ? pathPrefix + "setsid -f " + custom + " " + shell + " >/dev/null 2>&1"
-            : pathPrefix + "t=$(kreadconfig6 --file kdeglobals --group General --key TerminalApplication 2>/dev/null); "
-              + "setsid -f ${t:-konsole} -e " + shell + " >/dev/null 2>&1";
+        const command = custom ? pathPrefix + "setsid -f " + custom + " " + shell + " >/dev/null 2>&1" : pathPrefix + "t=$(kreadconfig6 --file kdeglobals --group General --key TerminalApplication 2>/dev/null); " + "setsid -f ${t:-konsole} -e " + shell + " >/dev/null 2>&1";
         runner.run(command, () => {});
     }
 

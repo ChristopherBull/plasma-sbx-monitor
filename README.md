@@ -40,7 +40,7 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 ## Settings
 
 | Setting | Default | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Check every (seconds) | 30 | Minimum 5 |
 | Look up CPU and memory allocation | On | See below |
 | Panel style | Icon and count | Or a summary strip. Vertical panels always use the icon |
@@ -52,7 +52,7 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 ## Actions
 
 | Button | Available when | Runs |
-|---|---|---|
+| --- | --- | --- |
 | Start | Stopped | `sbx run --detach --name NAME` |
 | Stop | Running | `sbx stop NAME` |
 | Open in VS Code | Running, and SSH set up | `code --remote ssh-remote+NAME.sbx WORKSPACE` |
