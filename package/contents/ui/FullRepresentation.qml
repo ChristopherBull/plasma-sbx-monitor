@@ -235,33 +235,29 @@ PlasmaExtras.Representation {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
-                    opacity: 0.8
-                    // Commands in the theme's fixed-width font.
-                    readonly property string mono: Kirigami.Theme.fixedWidthFont.family
-                    textFormat: Text.StyledText
+                    // Commands styled like Markdown code: fixed-width font on a faint
+                    // background blended from the theme's own colours. Rich text is
+                    // needed for the background; StyledText has no background support.
+                    textFormat: Text.RichText
+                    function code(command) {
+                        const bg = Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor,
+                                                                          Kirigami.Theme.textColor, 0.15);
+                        return "<span style=\"font-family: '" + Kirigami.Theme.fixedWidthFont.family
+                            + "', monospace; background-color: " + Qt.rgba(bg.r, bg.g, bg.b, 1)
+                            + ";\">&nbsp;" + command + "&nbsp;</span>";
+                    }
                     text: i18n("Install the %1 command line tool and sign in. If it is already installed, give its full path in this widget's settings (run %2 in a terminal to find it).",
-                               "<font face=\"" + mono + "\">sbx</font>",
-                               "<font face=\"" + mono + "\">type -p sbx</font>")
+                               code("sbx"), code("type -p sbx"))
                 }
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
-                    // Plasma's button frame has different margins when pressed, so its
-                    // implicit size changes on click; a fixed size keeps the
-                    // centred message and the other button from jumping.
-                    readonly property int buttonHeight: Kirigami.Units.iconSizes.small + Kirigami.Units.largeSpacing * 2
 
-                    PlasmaComponents.Button {
-                        Layout.preferredHeight: parent.buttonHeight
-                        // The pressed frame's padding differs too; size from the content.
-                        Layout.preferredWidth: implicitContentWidth + Kirigami.Units.largeSpacing * 2
+                    SetupButton {
                         icon.name: "internet-services"
                         text: i18n("Installation guide")
                         onClicked: Qt.openUrlExternally(full.monitor.installUrl)
                     }
-                    PlasmaComponents.Button {
-                        Layout.preferredHeight: parent.buttonHeight
-                        // The pressed frame's padding differs too; size from the content.
-                        Layout.preferredWidth: implicitContentWidth + Kirigami.Units.largeSpacing * 2
+                    SetupButton {
                         icon.name: "configure"
                         text: i18n("Settings…")
                         onClicked: Plasmoid.internalAction("configure").trigger()
@@ -330,5 +326,15 @@ PlasmaExtras.Representation {
             text: slot.tip
             visible: slotHover.hovered
         }
+    }
+
+    // Plasma derives a button's padding from its frame, and some themes' pressed
+    // frame has different margins, so the button resized (or its contents shrank)
+    // on click. Fixed padding keeps both its size and contents stable.
+    component SetupButton: PlasmaComponents.Button {
+        leftPadding: Kirigami.Units.largeSpacing
+        rightPadding: Kirigami.Units.largeSpacing
+        topPadding: Kirigami.Units.smallSpacing * 1.5
+        bottomPadding: Kirigami.Units.smallSpacing * 1.5
     }
 }
