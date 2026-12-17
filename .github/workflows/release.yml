@@ -1,12 +1,16 @@
 name: Release
 
-# On every push to main, publish a release for the version in package/metadata.json
-# if it has no tag yet. CI requires a version bump for any change to package/, so
-# each merge that changes the widget becomes a release. Already-tagged versions are
-# skipped. Can also be run by hand from the Actions tab.
+# When the widget (package/) changes on main, publish a release for the version in
+# package/metadata.json if it has no release yet. CI requires a version bump for any
+# change to package/, so each merge that changes the widget becomes a release.
+# Docs-only changes don't run this at all. Can also be run by hand from the Actions tab.
 on:
   push:
     branches: [main]
+    paths:
+      - "package/**"
+      # Also run when this workflow changes, which publishes the first release.
+      - ".github/workflows/release.yml"
   workflow_dispatch:
 
 permissions:
