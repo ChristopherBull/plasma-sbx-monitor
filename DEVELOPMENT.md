@@ -69,7 +69,7 @@ To run them locally (on Arch, `qmllint` and `qmlformat` are in `/usr/lib/qt6/bin
 /usr/lib/qt6/bin/qmllint --unqualified disable --max-warnings 0 package/contents/ui/*.qml package/contents/config/*.qml
 /usr/lib/qt6/bin/qmlformat -i package/contents/ui/*.qml package/contents/config/*.qml
 python3 tools/check-metadata.py origin/main
-npm install --no-save cspell@10 @cspell/dict-en-gb markdownlint-cli2
+npm ci
 npx cspell "**/*.md" && python3 tools/extract-ui-text.py | npx cspell stdin
 npx markdownlint-cli2 "**/*.md"
 ```
