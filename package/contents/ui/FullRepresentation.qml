@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.extras as PlasmaExtras
+import org.kde.plasma.plasmoid
 
 PlasmaExtras.Representation {
     id: full
@@ -203,11 +204,53 @@ PlasmaExtras.Representation {
             PlasmaExtras.PlaceholderMessage {
                 anchors.centerIn: parent
                 width: parent.width - Kirigami.Units.gridUnit * 2
-                visible: list.count === 0
+                visible: list.count === 0 && !full.monitor.sbxMissing
                 iconName: full.monitor.errorText ? "dialog-warning" : "folder-docker-symbolic"
                 text: full.monitor.errorText ? full.monitor.summary
                     : full.monitor.loaded ? i18n("No sandboxes") : i18n("Checking…")
                 explanation: full.monitor.errorText
+            }
+
+            // sbx is not installed, or Plasma can't find it.
+            ColumnLayout {
+                anchors.centerIn: parent
+                width: parent.width - Kirigami.Units.gridUnit * 2
+                visible: full.monitor.sbxMissing
+                spacing: Kirigami.Units.largeSpacing
+
+                Kirigami.Icon {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.huge
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.huge
+                    source: "dialog-error"
+                }
+                Kirigami.Heading {
+                    Layout.fillWidth: true
+                    level: 3
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    text: i18n("Docker Sandboxes (sbx) not found")
+                }
+                PlasmaComponents.Label {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    opacity: 0.8
+                    text: i18n("Install the sbx command line tool and sign in. If it is already installed, give its full path in this widget's settings (run \"type -p sbx\" in a terminal to find it).")
+                }
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    PlasmaComponents.Button {
+                        icon.name: "internet-services"
+                        text: i18n("Installation guide")
+                        onClicked: Qt.openUrlExternally(full.monitor.installUrl)
+                    }
+                    PlasmaComponents.Button {
+                        icon.name: "configure"
+                        text: i18n("Settings…")
+                        onClicked: Plasmoid.internalAction("configure").trigger()
+                    }
+                }
             }
         }
     }
