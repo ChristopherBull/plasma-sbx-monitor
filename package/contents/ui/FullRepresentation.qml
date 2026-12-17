@@ -77,6 +77,11 @@ PlasmaExtras.Representation {
                 width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
                 hoverEnabled: false
                 down: false
+                // A custom background drops the theme's frame margins, so pad explicitly.
+                leftPadding: Kirigami.Units.largeSpacing
+                rightPadding: Kirigami.Units.largeSpacing
+                topPadding: Kirigami.Units.largeSpacing
+                bottomPadding: Kirigami.Units.largeSpacing
 
                 // Each sandbox is a faint card, drawn from theme colours.
                 background: Rectangle {
@@ -406,17 +411,18 @@ PlasmaExtras.Representation {
                 ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, mouse.pressed ? 0.35 : 0.2)
                 : "transparent"
 
-        // Rounded on the outer end only: a pill, with its inner half squared off.
-        Rectangle {
+        // Rounded on the outer end only: a pill twice the segment's width, clipped to
+        // its outer half. One shape, so the translucent fill never overlaps itself.
+        Item {
             anchors.fill: parent
-            radius: height / 2
-            color: segment.fill
-        }
-        Rectangle {
-            x: segment.first ? parent.width / 2 : 0
-            width: parent.width / 2
-            height: parent.height
-            color: segment.fill
+            clip: true
+            Rectangle {
+                x: segment.first ? 0 : -parent.width
+                width: parent.width * 2
+                height: parent.height
+                radius: height / 2
+                color: segment.fill
+            }
         }
         Kirigami.Icon {
             anchors.centerIn: parent
