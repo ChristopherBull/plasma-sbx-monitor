@@ -47,15 +47,17 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 
 ## Settings
 
-| Setting | Default | Notes |
-| --- | --- | --- |
-| Check every (seconds) | 30 | Minimum 5 |
-| Look up CPU and memory allocation | On | See below |
-| Panel style | Icon and count | Or a summary strip. Vertical panels always use the icon |
-| Strip: custom colour for a running count | Off | Off uses the colour scheme's "positive" colour |
-| Hide when nothing is running | Off | The widget reappears in panel edit mode |
-| sbx command | `sbx` | Use a full path if Plasma cannot find it |
-| Terminal | Empty | Empty uses the terminal chosen in System Settings, run as `TERMINAL -e`. Otherwise give a command that the shell command is appended to, such as `kitty` or `gnome-terminal --` |
+Settings are grouped into three sections.
+
+| Section | Setting | Default | Notes |
+| --- | --- | --- | --- |
+| Panel | Show | Icon and count | Or a summary strip. Vertical panels always use the icon |
+| Panel | Running count colour | Theme | Summary strip only. Off uses the colour scheme's "positive" colour |
+| Panel | Hide when nothing is running | Off | The widget reappears in panel edit mode |
+| Updates | Check every | 30 seconds | Minimum 5 |
+| Updates | Show CPUs and memory of running sandboxes | On | See below |
+| Commands | sbx command | `sbx` | Use a full path if Plasma cannot find it |
+| Commands | Terminal | Empty | Empty uses the terminal chosen in System Settings, run as `TERMINAL -e`. Otherwise give a command that the shell command is appended to, such as `kitty` or `gnome-terminal --` |
 
 ## Actions
 
@@ -77,7 +79,7 @@ sbx setup ssh
 
 ## How allocation is read
 
-`sbx ls --json` doesn't report CPU or memory, so the widget asks each running sandbox briefly, only while the popup is open. `sbx exec` starts a stopped sandbox, so in a rare race a sandbox that has just stopped could be restarted; turn **Look up CPU and memory allocation** off to rule this out. The memory shown is slightly below the amount allocated.
+`sbx ls --json` doesn't report CPU or memory, so the widget asks each running sandbox briefly, only while the popup is open. `sbx exec` starts a stopped sandbox, so in a rare race a sandbox that has just stopped could be restarted; turn **Show CPUs and memory of running sandboxes** off to rule this out. The memory shown is slightly below the amount allocated.
 
 ## If sbx is not found
 
