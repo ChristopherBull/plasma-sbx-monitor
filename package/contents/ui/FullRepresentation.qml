@@ -24,14 +24,71 @@ PlasmaExtras.Representation {
     implicitWidth: Kirigami.Units.gridUnit * 22
     implicitHeight: contentFitHeight
     readonly property int contentFitHeight: {
-        const head = header ? header.implicitHeight : 0;
+        const head = (header ? header.implicitHeight : 0) + (footer && footer.visible ? footer.implicitHeight : 0);
         const body = list.count > 0 ? list.contentHeight + list.topMargin + list.bottomMargin : Kirigami.Units.gridUnit * 12;
         return Math.max(Kirigami.Units.gridUnit * 8, Math.min(Kirigami.Units.gridUnit * 30, head + body));
     }
     collapseMarginsHint: true
 
-    Component.onCompleted: monitor.detailsVisible = visible
-    onVisibleChanged: monitor.detailsVisible = visible
+    Component.onCompleted: {
+        reorder();
+        monitor.detailsVisible = visible;
+    }
+    onVisibleChanged: {
+        if (visible) {
+            reorder();
+            reorderPending = true;
+        }
+        monitor.detailsVisible = visible;
+    }
+
+    // Cards are put in order when the popup opens, and after a listing only while the
+    // pointer is outside the popup, so a card never jumps away from under the cursor
+    // (say, right after pressing Stop with "running first" on). New sandboxes go last
+    // until then. The filter always applies at once.
+    // qmllint disable missing-property
+    readonly property string sortOrder: Plasmoid.configuration.sortOrder
+    readonly property bool runningFirst: Plasmoid.configuration.runningFirst
+    readonly property string statusFilter: Plasmoid.configuration.statusFilter
+    // qmllint enable missing-property
+    property var order: []
+    property bool reorderPending: false
+    onSortOrderChanged: reorder()
+    onRunningFirstChanged: reorder()
+
+    function reorder() {
+        order = monitor.sortedNames(monitor.sandboxes);
+    }
+
+    Connections {
+        target: full.monitor
+        function onListed() {
+            if (full.reorderPending || !pointer.hovered) {
+                full.reorderPending = false;
+                full.reorder();
+            }
+        }
+    }
+    HoverHandler {
+        id: pointer
+    }
+
+    readonly property var ordered: {
+        const byName = {};
+        for (const s of monitor.sandboxes) {
+            byName[s.name] = s;
+        }
+        const known = order.filter(name => byName[name]).map(name => byName[name]);
+        return known.concat(monitor.sandboxes.filter(s => !order.includes(s.name)));
+    }
+    readonly property var shown: statusFilter === "running" ? ordered.filter(s => s.status === "running") : statusFilter === "stopped" ? ordered.filter(s => s.status !== "running") : ordered
+    readonly property int hiddenCount: monitor.sandboxes.length - shown.length
+    readonly property int stoppedCount: monitor.sandboxes.length - monitor.runningCount
+    readonly property string hiddenText: statusFilter === "running" ? i18np("%1 stopped sandbox hidden by filter", "%1 stopped sandboxes hidden by filter", hiddenCount) : i18np("%1 running sandbox hidden by filter", "%1 running sandboxes hidden by filter", hiddenCount)
+
+    function setConfig(key, value) {
+        Plasmoid.configuration[key] = value;
+    }
 
     header: PlasmaExtras.PlasmoidHeading {
         RowLayout {
@@ -45,10 +102,153 @@ PlasmaExtras.Representation {
                 elide: Text.ElideRight
             }
             PlasmaComponents.ToolButton {
+                id: sortButton
+                icon.name: "view-sort"
+                text: i18n("Sort")
+                display: PlasmaComponents.AbstractButton.IconOnly
+                down: sortMenu.status === PlasmaExtras.Menu.Open
+                onClicked: {
+                    // Checkmarks are set here, not bound: the menu toggles them itself.
+                    for (const entry of [[sortRecent, "recent"], [sortName, "name"], [sortNewest, "newest"], [sortOldest, "oldest"]]) {
+                        entry[0].checked = full.sortOrder === entry[1];
+                    }
+                    sortRunningFirst.checked = full.runningFirst;
+                    sortMenu.openRelative();
+                }
+
+                PlasmaExtras.Menu {
+                    id: sortMenu
+                    visualParent: sortButton
+                    placement: PlasmaExtras.Menu.BottomPosedRightAlignedPopup
+                    PlasmaExtras.MenuItem {
+                        section: true
+                        text: i18n("Sort by")
+                    }
+                    PlasmaExtras.MenuItem {
+                        id: sortRecent
+                        checkable: true
+                        text: i18n("Recently used")
+                        onClicked: full.setConfig("sortOrder", "recent")
+                    }
+                    PlasmaExtras.MenuItem {
+                        id: sortName
+                        checkable: true
+                        text: i18n("Name (A–Z)")
+                        onClicked: full.setConfig("sortOrder", "name")
+                    }
+                    PlasmaExtras.MenuItem {
+                        id: sortNewest
+                        checkable: true
+                        text: i18n("Newest first")
+                        onClicked: full.setConfig("sortOrder", "newest")
+                    }
+                    PlasmaExtras.MenuItem {
+                        id: sortOldest
+                        checkable: true
+                        text: i18n("Oldest first")
+                        onClicked: full.setConfig("sortOrder", "oldest")
+                    }
+                    PlasmaExtras.MenuItem {
+                        separator: true
+                    }
+                    PlasmaExtras.MenuItem {
+                        id: sortRunningFirst
+                        checkable: true
+                        text: i18n("Running sandboxes first")
+                        onClicked: full.setConfig("runningFirst", !full.runningFirst)
+                    }
+                }
+            }
+            PlasmaComponents.ToolButton {
+                id: filterButton
+                readonly property bool active: full.statusFilter === "running" || full.statusFilter === "stopped"
+                icon.name: "view-filter"
+                icon.color: active ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                text: active ? (full.statusFilter === "running" ? i18n("Filter: running only") : i18n("Filter: stopped only")) : i18n("Filter")
+                display: PlasmaComponents.AbstractButton.IconOnly
+                // Shown pressed while a filter is on, with a dot like a notification badge.
+                checked: active
+                down: filterMenu.status === PlasmaExtras.Menu.Open
+                onClicked: {
+                    for (const entry of [[filterAll, "all"], [filterRunning, "running"], [filterStopped, "stopped"]]) {
+                        entry[0].checked = (active ? full.statusFilter : "all") === entry[1];
+                    }
+                    filterMenu.openRelative();
+                }
+
+                Rectangle {
+                    visible: filterButton.active
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.margins: Kirigami.Units.smallSpacing
+                    width: Kirigami.Units.smallSpacing * 1.5
+                    height: width
+                    radius: width / 2
+                    color: Kirigami.Theme.highlightColor
+                }
+
+                PlasmaExtras.Menu {
+                    id: filterMenu
+                    visualParent: filterButton
+                    placement: PlasmaExtras.Menu.BottomPosedRightAlignedPopup
+                    PlasmaExtras.MenuItem {
+                        section: true
+                        text: i18n("Show")
+                    }
+                    PlasmaExtras.MenuItem {
+                        id: filterAll
+                        checkable: true
+                        text: i18n("All sandboxes (%1)", full.monitor.sandboxes.length)
+                        onClicked: full.setConfig("statusFilter", "all")
+                    }
+                    PlasmaExtras.MenuItem {
+                        id: filterRunning
+                        checkable: true
+                        text: i18n("Running only (%1)", full.monitor.runningCount)
+                        onClicked: full.setConfig("statusFilter", "running")
+                    }
+                    PlasmaExtras.MenuItem {
+                        id: filterStopped
+                        checkable: true
+                        text: i18n("Stopped only (%1)", full.stoppedCount)
+                        onClicked: full.setConfig("statusFilter", "stopped")
+                    }
+                }
+            }
+            PlasmaComponents.ToolButton {
                 icon.name: "view-refresh"
                 text: i18n("Refresh")
                 display: PlasmaComponents.AbstractButton.IconOnly
                 onClicked: full.monitor.refresh()
+            }
+        }
+    }
+
+    // Says what the filter hides, with a one-click way back to everything.
+    footer: PlasmaExtras.PlasmoidHeading {
+        position: PlasmaExtras.PlasmoidHeading.Footer
+        visible: full.hiddenCount > 0 && !full.monitor.errorText
+        RowLayout {
+            anchors.fill: parent
+            Kirigami.Icon {
+                Layout.leftMargin: Kirigami.Units.smallSpacing
+                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                source: "view-hidden"
+                opacity: 0.7
+            }
+            PlasmaComponents.Label {
+                Layout.fillWidth: true
+                text: full.hiddenText
+                textFormat: Text.PlainText
+                font: Kirigami.Theme.smallFont
+                opacity: 0.8
+                elide: Text.ElideRight
+            }
+            PlasmaComponents.ToolButton {
+                text: i18n("Show all")
+                font: Kirigami.Theme.smallFont
+                onClicked: full.setConfig("statusFilter", "all")
             }
         }
     }
@@ -62,7 +262,7 @@ PlasmaExtras.Representation {
         contentItem: ListView {
             id: list
             clip: true
-            model: full.monitor.sandboxes
+            model: full.shown
             spacing: Kirigami.Units.smallSpacing
             topMargin: Kirigami.Units.smallSpacing
             bottomMargin: Kirigami.Units.smallSpacing
@@ -150,6 +350,10 @@ PlasmaExtras.Representation {
                         Detail {
                             text: [item.modelData.agent, item.modelData.workspace].filter(Boolean).join(" · ")
                             elide: Text.ElideMiddle
+                        }
+                        // What the list is sorted by, e.g. "Last used 4 minutes ago".
+                        Detail {
+                            text: full.monitor.sortValueText(item.modelData)
                         }
                     }
 
@@ -243,9 +447,9 @@ PlasmaExtras.Representation {
                 anchors.centerIn: parent
                 width: parent.width - Kirigami.Units.gridUnit * 2
                 visible: list.count === 0 && !full.monitor.sbxMissing
-                iconName: full.monitor.errorText ? "dialog-warning" : "folder-docker-symbolic"
-                text: full.monitor.errorText ? full.monitor.summary : full.monitor.loaded ? i18n("No sandboxes") : i18n("Checking…")
-                explanation: full.monitor.errorText
+                iconName: full.monitor.errorText ? "dialog-warning" : full.hiddenCount > 0 ? "view-filter" : "folder-docker-symbolic"
+                text: full.monitor.errorText ? full.monitor.summary : !full.monitor.loaded ? i18n("Checking…") : full.hiddenCount === 0 ? i18n("No sandboxes") : full.statusFilter === "running" ? i18n("No running sandboxes") : i18n("No stopped sandboxes")
+                explanation: full.monitor.errorText || (full.hiddenCount > 0 ? full.hiddenText : "")
             }
 
             // sbx is not installed, or Plasma can't find it.

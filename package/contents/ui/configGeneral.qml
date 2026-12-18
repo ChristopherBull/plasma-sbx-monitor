@@ -17,6 +17,10 @@ KCM.SimpleKCM {
     property alias cfg_showResources: showResources.checked
     property alias cfg_sbxPath: sbxPath.text
     property alias cfg_terminalCommand: terminalCommand.text
+    // Sort and filter are chosen from the popup's header, not on this page.
+    property string cfg_sortOrder
+    property bool cfg_runningFirst
+    property string cfg_statusFilter
 
     // Small explanatory text shown under a setting.
     component Hint: QQC2.Label {

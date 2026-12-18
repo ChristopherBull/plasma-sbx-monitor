@@ -50,6 +50,8 @@ To see the "sbx not found" state, set **sbx program** to something that doesn't 
 - **Popup size is saved on every close.** Plasma then restores that size and ignores `Layout.preferredHeight`. The popup pins its minimum and maximum height to its content to keep auto height working.
 - **Commands run through the Plasma5Support `executable` data source**, which has no Plasma 6 replacement. Each one is wrapped in `timeout`; exit codes 126 and 127 mean `sbx` isn't executable or wasn't found.
 - **Disabled buttons don't show tooltips.** Action buttons keep `enabled` on and use their own `available` flag, with a `HoverHandler` for the tooltip.
+- **Menu ticks are set, not bound.** A checkable `PlasmaExtras.MenuItem` toggles itself when clicked, so the sort and filter menus set `checked` just before opening.
+- **Cards don't reorder under the pointer.** The popup sorts when it opens, and after a listing only while the pointer is outside it. The filter applies straight away.
 - **No hard-coded colours.** Use `Kirigami.Theme` roles, with alpha, so the widget follows the colour scheme.
 
 ## Checks

@@ -6,8 +6,13 @@ import org.kde.plasma.plasmoid
 PlasmoidItem {
     id: root
 
-    // Sandboxes as reported by `sbx ls --json`, running ones first.
+    // Sandboxes as reported by `sbx ls --json`, by name. The popup applies the
+    // chosen sort order and filter.
     property var sandboxes: []
+    // Time of the last listing, in ms, so relative times ("3 minutes ago") update.
+    property double now: Date.now()
+    // Emitted after every successful listing, even when nothing changed.
+    signal listed
     // Allocation per running sandbox id: { cpus, memKiB } or { failed: true }.
     property var allocations: ({})
     property string errorText: ""
@@ -119,8 +124,11 @@ PlasmoidItem {
                     status: s.status || "",
                     // Workspaces may carry a ":ro" or ":rw" suffix.
                     workspace: ((s.workspaces && s.workspaces[0]) || "").replace(/:r[ow]$/, ""),
-                    ports: (s.ports || []).map(p => p.host_port + " → " + p.sandbox_port)
-                })).sort((a, b) => (b.status === "running") - (a.status === "running") || a.name.localeCompare(b.name));
+                    ports: (s.ports || []).map(p => p.host_port + " → " + p.sandbox_port),
+                    createdAt: parseTime(s.created_at),
+                    lastUsedAt: parseTime(s.last_used_at)
+                })).sort((a, b) => a.name.localeCompare(b.name));
+        now = Date.now();
 
         // Only touch the UI when something really changed, so idle polls never repaint.
         if (JSON.stringify(next) !== JSON.stringify(sandboxes)) {
@@ -143,6 +151,72 @@ PlasmoidItem {
         if (detailsVisible && Plasmoid.configuration.showResources) {
             next.filter(s => s.status === "running" && !allocations[s.id]).forEach(queryResources);
         }
+        listed();
+    }
+
+    // sbx times are RFC 3339 strings, possibly with nanoseconds, which Date.parse
+    // can't read, so the fraction is cut to milliseconds. Returns ms, or 0 if unknown.
+    function parseTime(value) {
+        if (typeof value === "number") {
+            return value < 1e12 ? value * 1000 : value;
+        }
+        const time = Date.parse(String(value || "").replace(/(\.\d{3})\d+/, "$1"));
+        // Go's zero time (year 1) means "never".
+        return isNaN(time) || time < Date.UTC(2000, 0, 1) ? 0 : time;
+    }
+
+    function ageText(time) {
+        const minutes = Math.floor(Math.max(0, now - time) / 60000);
+        const hours = Math.floor(minutes / 60);
+        const days = Math.floor(hours / 24);
+        if (minutes < 1) {
+            return i18n("just now");
+        }
+        if (minutes < 60) {
+            return i18np("%1 minute ago", "%1 minutes ago", minutes);
+        }
+        if (hours < 24) {
+            return i18np("%1 hour ago", "%1 hours ago", hours);
+        }
+        if (days < 14) {
+            return i18np("%1 day ago", "%1 days ago", days);
+        }
+        if (days < 60) {
+            return i18np("%1 week ago", "%1 weeks ago", Math.floor(days / 7));
+        }
+        return i18np("%1 month ago", "%1 months ago", Math.floor(days / 30));
+    }
+
+    // The line on each card that shows what the list is sorted by.
+    function sortValueText(sandbox) {
+        switch (Plasmoid.configuration.sortOrder) {
+        case "recent":
+            return sandbox.lastUsedAt ? i18n("Last used %1", ageText(sandbox.lastUsedAt)) : "";
+        case "newest":
+        case "oldest":
+            return sandbox.createdAt ? i18n("Created %1", ageText(sandbox.createdAt)) : "";
+        }
+        return "";
+    }
+
+    // Sandbox names in the chosen order. Recently used falls back to creation time
+    // for sandboxes never used; ties go by name.
+    function sortedNames(list) {
+        const order = Plasmoid.configuration.sortOrder;
+        const runningFirst = Plasmoid.configuration.runningFirst;
+        const key = s => order === "recent" ? (s.lastUsedAt || s.createdAt) : s.createdAt;
+        return list.slice().sort((a, b) => {
+            if (runningFirst && (a.status === "running") !== (b.status === "running")) {
+                return a.status === "running" ? -1 : 1;
+            }
+            if (order === "oldest") {
+                return key(a) - key(b) || a.name.localeCompare(b.name);
+            }
+            if (order === "recent" || order === "newest") {
+                return key(b) - key(a) || a.name.localeCompare(b.name);
+            }
+            return a.name.localeCompare(b.name);
+        }).map(s => s.name);
     }
 
     function queryResources(sandbox) {
