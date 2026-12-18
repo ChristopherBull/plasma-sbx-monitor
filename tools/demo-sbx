@@ -8,14 +8,23 @@ ls)
     cat <<JSON
 [
   {"name": "todo-app", "id": "demo-1", "agent": "claude", "status": "running",
-   "ports": [{"host_ip": "127.0.0.1", "host_port": 5173, "sandbox_port": 5173, "protocol": "tcp4"}],
+   "ports": [{"host_ip": "127.0.0.1", "host_port": 5173, "sandbox_port": 5173, "protocol": "tcp4"},
+             {"host_ip": "127.0.0.1", "host_port": 8080, "sandbox_port": 80, "protocol": "tcp4"},
+             {"host_ip": "127.0.0.1", "host_port": 9229, "sandbox_port": 9229, "protocol": "tcp4"}],
    "workspaces": ["/home/chris/git/todo-app"],
    "created_at": "$(t '-2 hours')", "last_used_at": "$(t '-1 hour')"},
   {"name": "recipe-api", "id": "demo-2", "agent": "codex", "status": "running",
-   "ports": [{"host_ip": "127.0.0.1", "host_port": 8080, "sandbox_port": 8080, "protocol": "tcp4"}],
+   "ports": [{"host_ip": "127.0.0.1", "host_port": 3000, "sandbox_port": 3000, "protocol": "tcp4"},
+             {"host_ip": "127.0.0.1", "host_port": 5432, "sandbox_port": 5432, "protocol": "tcp4"},
+             {"host_ip": "127.0.0.1", "host_port": 6006, "sandbox_port": 6006, "protocol": "tcp4"},
+             {"host_ip": "127.0.0.1", "host_port": 8081, "sandbox_port": 80, "protocol": "tcp4"},
+             {"host_ip": "127.0.0.1", "host_port": 8888, "sandbox_port": 8888, "protocol": "tcp4"},
+             {"host_ip": "127.0.0.1", "host_port": 9230, "sandbox_port": 9229, "protocol": "tcp4"},
+             {"host_ip": "127.0.0.1", "host_port": 27015, "sandbox_port": 27015, "protocol": "udp4"}],
    "workspaces": ["/home/chris/git/recipe-api"],
    "created_at": "$(t '-3 days')", "last_used_at": "$(t '-4 minutes')"},
   {"name": "old-experiment", "id": "demo-3", "agent": "claude", "status": "stopped",
+   "ports": [{"host_ip": "127.0.0.1", "host_port": 4000, "sandbox_port": 4000, "protocol": "tcp4"}],
    "workspaces": ["/home/chris/git/old-experiment"],
    "created_at": "$(t '-3 weeks')", "last_used_at": "$(t '-2 days')"}
 ]

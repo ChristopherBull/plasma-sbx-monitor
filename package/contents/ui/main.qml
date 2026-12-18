@@ -133,7 +133,12 @@ PlasmoidItem {
                     status: s.status || "",
                     // Workspaces may carry a ":ro" or ":rw" suffix.
                     workspace: ((s.workspaces && s.workspaces[0]) || "").replace(/:r[ow]$/, ""),
-                    ports: (s.ports || []).map(p => p.host_port + " → " + p.sandbox_port),
+                    ports: (s.ports || []).map(p => ({
+                                host: p.host_port,
+                                sandbox: p.sandbox_port,
+                                protocol: p.protocol || "tcp",
+                                url: portUrl(p)
+                            })).sort((a, b) => a.host - b.host),
                     createdAt: parseTime(s.created_at),
                     lastUsedAt: parseTime(s.last_used_at)
                 })).sort((a, b) => a.name.localeCompare(b.name));
@@ -316,6 +321,19 @@ PlasmoidItem {
     // Runs the configured editor command, with each placeholder replaced by
     // its shell-quoted value. Quoted pieces join up, so "ssh://{host}{path}"
     // still makes one argument.
+    // Browser address for a published port. Ports on every address or on loopback
+    // open as localhost; one bound to a specific address opens on that address.
+    // UDP ports can't be opened in a browser, so they get no address.
+    function portUrl(port) {
+        if (!(port.protocol || "tcp").startsWith("tcp")) {
+            return "";
+        }
+        const ip = port.host_ip || "";
+        const local = ["", "0.0.0.0", "::", "127.0.0.1", "::1"].includes(ip);
+        const host = local ? "localhost" : ip.includes(":") ? "[" + ip + "]" : ip;
+        return "http://" + host + ":" + port.host_port;
+    }
+
     function openInEditor(sandbox) {
         const values = {
             host: sandbox.name + ".sbx",
