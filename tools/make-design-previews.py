@@ -20,6 +20,10 @@ THEMES = {
     "dark": {"name": "Breeze Dark", "bg": "#202326", "panel": "#202326", "text": "#fcfcfc", "dim": "#a1a9b1", "positive": "#27ae60"},
 }
 DESIGNS = {"sandbox": "Whale in a sandbox", "pulse": "Whale with a pulse"}
+HEADING = 'font-size="14" font-weight="bold"'
+CAPTION = 'font-size="11" text-anchor="middle"'
+SMALL = 'font-size="11"'
+SMALL_BOLD = 'font-size="11" font-weight="bold"'
 FONT = "font-family=\"'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif\""
 
 
@@ -42,12 +46,13 @@ def inline(name, x, y, size, text_colour):
 
     body = re.sub(r'class="([\w-]+)"', attrs, body)
     view_box = re.search(r'viewBox="([^"]+)"', body).group(1)
-    inner = re.sub(r"^<svg[^>]*>|</svg>\s*$", "", body.strip())
+    inner = re.sub(r"(^<svg[^>]*>)|(</svg>\s*$)", "", body.strip())
     return f'<svg x="{x}" y="{y}" width="{size}" height="{size}" viewBox="{view_box}">{inner}</svg>'
 
 
-def label(x, y, text, colour, size=12, anchor="start", weight="normal"):
-    return f'<text x="{x}" y="{y}" fill="{colour}" font-size="{size}" font-weight="{weight}" text-anchor="{anchor}" {FONT}>{text}</text>'
+def label(x, y, text, colour, style=""):
+    """Text in the preview's font. style is extra SVG attributes, such as a size."""
+    return f'<text x="{x}" y="{y}" fill="{colour}" {style} {FONT}>{text}</text>'
 
 
 def document(width, height, parts):
@@ -61,17 +66,17 @@ def sizes_preview(design):
     for row, (key, t) in enumerate(THEMES.items()):
         y0 = row * height
         parts.append(f'<rect y="{y0}" width="{width}" height="{height}" fill="{t["bg"]}"/>')
-        parts.append(label(24, y0 + 32, f'{t["name"]}: full colour ({key})', t["text"], 14, weight="bold"))
+        parts.append(label(24, y0 + 32, f'{t["name"]}: full colour ({key})', t["text"], HEADING))
         x = 24
         for size in (128, 64, 32, 22, 16):
             parts.append(inline(f"whale-{design}-{key}", x, y0 + 168 - size, size, t["text"]))
-            parts.append(label(x + size / 2, y0 + 192, f"{size}px", t["dim"], 11, "middle"))
+            parts.append(label(x + size / 2, y0 + 192, f"{size}px", t["dim"], CAPTION))
             x += size + 24
-        parts.append(label(x + 16, y0 + 32, "Monochrome", t["text"], 14, weight="bold"))
+        parts.append(label(x + 16, y0 + 32, "Monochrome", t["text"], HEADING))
         x += 16
         for size in (32, 22, 16):
             parts.append(inline(f"whale-{design}-symbolic", x, y0 + 168 - size, size, t["text"]))
-            parts.append(label(x + size / 2, y0 + 192, f"{size}px", t["dim"], 11, "middle"))
+            parts.append(label(x + size / 2, y0 + 192, f"{size}px", t["dim"], CAPTION))
             x += size + 24
     return document(width, height * 2, parts)
 
@@ -97,12 +102,12 @@ def panel_preview():
             cx = x + (cell - 24) / 2
             if icon:
                 parts.append(inline(icon.format(key=key), cx - 19, y0 + 23, 22, t["text"]))
-                parts.append(label(cx + 9, y0 + 39, "2", t["text"], 14, weight="bold"))
+                parts.append(label(cx + 9, y0 + 39, "2", t["text"], HEADING))
             else:
                 parts.append(f'<rect x="{cx - 34}" y="{y0 + 24}" width="68" height="20" rx="10" fill="#000" fill-opacity=".2" stroke="{t["text"]}" stroke-opacity=".15"/>')
-                parts.append(label(cx - 8, y0 + 38, "SBX", t["text"], 11) .replace("<text", '<text fill-opacity=".5"', 1))
-                parts.append(label(cx + 18, y0 + 38, "2", t["positive"], 11, weight="bold"))
-            parts.append(label(cx, y0 + 74, text, t["dim"], 11, "middle"))
+                parts.append(label(cx - 8, y0 + 38, "SBX", t["text"], SMALL + ' fill-opacity=".5"'))
+                parts.append(label(cx + 18, y0 + 38, "2", t["positive"], SMALL_BOLD))
+            parts.append(label(cx, y0 + 74, text, t["dim"], CAPTION))
     return document(width, height * 2, parts)
 
 
