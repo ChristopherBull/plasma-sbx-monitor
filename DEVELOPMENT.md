@@ -9,8 +9,9 @@ Notes for working on the widget. For installing and using it, see the [README](R
 | `package/metadata.json` | Widget id (`net.chrisbull.sbxmonitor`), name and version |
 | `package/contents/ui/main.qml` | State, polling, and every `sbx` command |
 | `package/contents/ui/CompactRepresentation.qml` | Panel icon and summary strip |
+| `package/contents/ui/StripPill.qml` | The summary strip pill, shared by the panel and the settings preview |
 | `package/contents/ui/FullRepresentation.qml` | Popup: sandbox cards and actions |
-| `package/contents/ui/configGeneral.qml` | Settings page |
+| `package/contents/ui/configGeneral.qml` | Settings page, with a preview of each panel style |
 | `package/contents/config/main.xml` | Settings and their defaults |
 | `tools/demo-sbx` | Fake `sbx` for testing and screenshots |
 | `docs/screenshot.png` | README screenshot |
