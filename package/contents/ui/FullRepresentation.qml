@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
@@ -361,8 +362,50 @@ PlasmaExtras.Representation {
                         Detail {
                             text: full.monitor.resourceText(item.modelData)
                         }
-                        Detail {
-                            text: item.modelData.ports.length ? i18n("Ports: %1", item.modelData.ports.join(", ")) : ""
+                        // Up to three ports as buttons; with more, the first three and a
+                        // "More" button that lists them all.
+                        Flow {
+                            id: portsRow
+                            readonly property var ports: item.modelData.ports
+                            readonly property bool overflow: ports.length > 3
+                            Layout.fillWidth: true
+                            Layout.topMargin: Kirigami.Units.smallSpacing / 2
+                            Layout.bottomMargin: Kirigami.Units.smallSpacing / 2
+                            visible: ports.length > 0
+                            spacing: Kirigami.Units.smallSpacing
+
+                            PlasmaComponents.Label {
+                                height: morePill.implicitHeight
+                                verticalAlignment: Text.AlignVCenter
+                                text: i18n("Ports")
+                                textFormat: Text.PlainText
+                                font: Kirigami.Theme.smallFont
+                                opacity: 0.6
+                            }
+                            Repeater {
+                                model: portsRow.overflow ? portsRow.ports.slice(0, 3) : portsRow.ports
+                                delegate: PortPill {
+                                    required property var modelData
+                                    port: modelData
+                                    sandboxName: item.modelData.name
+                                    running: item.isRunning
+                                }
+                            }
+                            PortPill {
+                                id: morePill
+                                visible: portsRow.overflow
+                                isMore: true
+                                open: portsPopup.opened
+                                tip: i18n("Show all %1 ports", portsRow.ports.length)
+                                onTriggered: portsPopup.open()
+
+                                PortsPopup {
+                                    id: portsPopup
+                                    ports: portsRow.ports
+                                    sandboxName: item.modelData.name
+                                    running: item.isRunning
+                                }
+                            }
                         }
                         Detail {
                             text: [item.modelData.agent, item.modelData.workspace].filter(Boolean).join(" · ")
@@ -532,6 +575,215 @@ PlasmaExtras.Representation {
         font: Kirigami.Theme.smallFont
         opacity: 0.8
         elide: Text.ElideRight
+    }
+
+    // A published port as a small flat button: faint neutral fill and outline, the
+    // host port, the sandbox port when it differs, and ↗. Ports that can't be opened
+    // (sandbox stopped, or UDP) have no fill and a dashed outline. Also used, with
+    // isMore, for the "More" button.
+    component PortPill: Item {
+        id: pill
+        property var port: ({})
+        property string sandboxName
+        property bool running
+        property bool isMore: false
+        property bool open: false
+        property string tip: !pill.port.url ? i18n("UDP port %1 can't be opened in a browser", pill.port.host) : !pill.running ? i18n("Start %1 to open this port", pill.sandboxName) : pill.port.sandbox !== pill.port.host ? i18n("Open %1\nPort %2 inside the sandbox", pill.port.url, pill.port.sandbox) : i18n("Open %1", pill.port.url)
+        readonly property bool available: isMore || (running && !!port.url)
+        readonly property color ink: Kirigami.Theme.textColor
+        readonly property bool lit: available && (hover.hovered || activeFocus || open)
+        signal triggered
+
+        implicitWidth: content.implicitWidth + Kirigami.Units.largeSpacing * 1.5
+        implicitHeight: content.implicitHeight + Kirigami.Units.smallSpacing
+        activeFocusOnTab: available
+        Keys.onReturnPressed: pill.activate()
+        Keys.onSpacePressed: pill.activate()
+
+        function activate() {
+            if (!available) {
+                return;
+            }
+            if (isMore) {
+                triggered();
+            } else {
+                Qt.openUrlExternally(port.url);
+            }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            visible: pill.available
+            radius: height / 2
+            color: Qt.rgba(pill.ink.r, pill.ink.g, pill.ink.b, mouse.pressed ? 0.22 : pill.lit ? 0.15 : 0.07)
+            border.width: 1
+            border.color: Qt.rgba(pill.ink.r, pill.ink.g, pill.ink.b, pill.lit ? 0.38 : 0.22)
+        }
+        // Dashed stadium outline, drawn from lines and arcs.
+        Shape {
+            anchors.fill: parent
+            visible: !pill.available
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                readonly property real r: pill.height / 2 - 0.5
+                strokeColor: Qt.rgba(pill.ink.r, pill.ink.g, pill.ink.b, 0.2)
+                strokeWidth: 1
+                strokeStyle: ShapePath.DashLine
+                dashPattern: [3, 2]
+                fillColor: "transparent"
+                startX: r + 0.5
+                startY: 0.5
+                PathLine {
+                    x: pill.width - pill.height / 2
+                    y: 0.5
+                }
+                PathArc {
+                    x: pill.width - pill.height / 2
+                    y: pill.height - 0.5
+                    radiusX: pill.height / 2 - 0.5
+                    radiusY: radiusX
+                }
+                PathLine {
+                    x: pill.height / 2
+                    y: pill.height - 0.5
+                }
+                PathArc {
+                    x: pill.height / 2
+                    y: 0.5
+                    radiusX: pill.height / 2 - 0.5
+                    radiusY: radiusX
+                }
+            }
+        }
+        RowLayout {
+            id: content
+            anchors.centerIn: parent
+            spacing: Kirigami.Units.smallSpacing / 2
+            opacity: pill.available ? 1 : 0.55
+
+            PlasmaComponents.Label {
+                text: pill.isMore ? i18n("More") : pill.port.host
+                textFormat: Text.PlainText
+                font: Kirigami.Theme.smallFont
+            }
+            PlasmaComponents.Label {
+                visible: !pill.isMore && pill.port.sandbox !== pill.port.host
+                text: "→" + pill.port.sandbox
+                textFormat: Text.PlainText
+                font: Kirigami.Theme.smallFont
+                opacity: 0.6
+            }
+            PlasmaComponents.Label {
+                visible: !pill.isMore && !pill.port.url
+                text: i18n("UDP")
+                textFormat: Text.PlainText
+                font: Kirigami.Theme.smallFont
+                opacity: 0.6
+            }
+            PlasmaComponents.Label {
+                visible: pill.available
+                text: pill.isMore ? "▾" : "↗"
+                textFormat: Text.PlainText
+                font: Kirigami.Theme.smallFont
+                opacity: pill.lit ? 1 : 0.6
+            }
+        }
+        MouseArea {
+            id: mouse
+            anchors.fill: parent
+            enabled: pill.available
+            cursorShape: Qt.PointingHandCursor
+            onClicked: pill.activate()
+        }
+        HoverHandler {
+            id: hover
+        }
+        PlasmaComponents.ToolTip {
+            text: pill.tip
+            visible: hover.hovered && !pill.open && pill.tip !== ""
+        }
+    }
+
+    // Every published port of one sandbox, as a short list that scrolls.
+    component PortsPopup: PlasmaComponents.Popup {
+        id: portsPopup
+        property var ports: []
+        property string sandboxName
+        property bool running
+
+        y: parent.height + Kirigami.Units.smallSpacing
+        // Kept inside the popup window, sliding up or left if needed.
+        margins: Kirigami.Units.smallSpacing
+        width: Kirigami.Units.gridUnit * 13
+        height: Math.min(portList.contentHeight, Kirigami.Units.gridUnit * 10) + topPadding + bottomPadding
+        padding: Kirigami.Units.smallSpacing
+        function openPort(index) {
+            const port = ports[index];
+            if (running && port && port.url) {
+                Qt.openUrlExternally(port.url);
+                close();
+            }
+        }
+        onOpened: {
+            portList.currentIndex = -1;
+            portList.forceActiveFocus();
+        }
+
+        contentItem: ListView {
+            id: portList
+            clip: true
+            model: portsPopup.ports
+            boundsBehavior: Flickable.StopAtBounds
+            keyNavigationEnabled: true
+            highlightFollowsCurrentItem: false
+            PlasmaComponents.ScrollBar.vertical: PlasmaComponents.ScrollBar {}
+            Keys.onReturnPressed: portsPopup.openPort(currentIndex)
+            Keys.onEnterPressed: portsPopup.openPort(currentIndex)
+
+            header: PlasmaComponents.Label {
+                width: ListView.view.width
+                leftPadding: Kirigami.Units.smallSpacing * 2
+                bottomPadding: Kirigami.Units.smallSpacing
+                text: portsPopup.running ? i18np("%1 published port · click to open", "%1 published ports · click to open", portsPopup.ports.length) : i18n("Start %1 to open its ports", portsPopup.sandboxName)
+                textFormat: Text.PlainText
+                font: Kirigami.Theme.smallFont
+                opacity: 0.7
+                elide: Text.ElideRight
+            }
+            delegate: PlasmaComponents.ItemDelegate {
+                id: portRow
+                required property var modelData
+                required property int index
+                width: ListView.view.width
+                enabled: portsPopup.running && !!modelData.url
+                highlighted: ListView.isCurrentItem
+                onClicked: portsPopup.openPort(index)
+                contentItem: RowLayout {
+                    spacing: Kirigami.Units.largeSpacing
+                    PlasmaComponents.Label {
+                        Layout.minimumWidth: Kirigami.Units.gridUnit * 2.5
+                        text: portRow.modelData.host
+                        textFormat: Text.PlainText
+                        font.bold: portRow.enabled
+                    }
+                    PlasmaComponents.Label {
+                        Layout.fillWidth: true
+                        text: !portRow.modelData.url ? i18n("UDP") : portRow.modelData.sandbox !== portRow.modelData.host ? i18n("→ sandbox %1", portRow.modelData.sandbox) : ""
+                        textFormat: Text.PlainText
+                        font: Kirigami.Theme.smallFont
+                        opacity: 0.6
+                        elide: Text.ElideRight
+                    }
+                    PlasmaComponents.Label {
+                        visible: portRow.enabled
+                        text: i18n("↗ Open")
+                        textFormat: Text.PlainText
+                        font: Kirigami.Theme.smallFont
+                        opacity: portRow.hovered || portRow.highlighted ? 1 : 0.6
+                    }
+                }
+            }
+        }
     }
 
     // A flat icon button. The tooltip sits on a wrapper so it also shows while the

@@ -11,6 +11,7 @@ A KDE Plasma 6 panel widget for [Docker Sandboxes](https://docs.docker.com/ai/sa
 
 - **Panel:** an icon with the number of running sandboxes, or a text strip such as `SBX 2`. It dims when nothing is running, or can hide itself. There are two whale icons, each in full colour, in your colour scheme's colours, or monochrome.
 - **Popup:** each sandbox's status, CPUs, memory, published ports, agent and workspace.
+- **Ports:** click a published port to open it in your browser. With more than three, **More** lists them all.
 - **Actions:** start, stop, open in your code editor (VS Code, Cursor, Zed and others, or your own command), open a terminal, or remove each sandbox (see [Actions](#actions)).
 - **Sort and filter:** sort by recently used, name, newest or oldest, with running sandboxes first. Filter to show only running or only stopped sandboxes. The popup says how many are hidden, with **Show all** to clear the filter. Both settings are remembered.
 - **Low overhead:** one `sbx ls --json` every 30 seconds, and it only redraws when something changes.
