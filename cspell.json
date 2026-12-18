@@ -2,7 +2,8 @@
   "version": "0.2",
   "language": "en-GB",
   "import": [
-    "@cspell/dict-en-gb/cspell-ext.json"
+    "@cspell/dict-en-gb/cspell-ext.json",
+    "@cspell/dict-software-terms/cspell-ext.json"
   ],
   "files": [
     "**/*.md"
@@ -13,16 +14,12 @@
   ],
   "words": [
     "chrisbull",
-    "cspell",
     "gotchas",
     "journalctl",
     "Kirigami",
     "kitty",
     "konsole",
     "kpackagetool",
-    "markdownlint",
-    "meminfo",
-    "nproc",
     "Plasma5Support",
     "plasmashell",
     "plasmoid",
