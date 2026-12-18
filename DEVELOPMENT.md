@@ -9,12 +9,16 @@ Notes for working on the widget. For installing and using it, see the [README](R
 | `package/metadata.json` | Widget id (`net.chrisbull.sbxmonitor`), name and version |
 | `package/contents/ui/main.qml` | State, polling, and every `sbx` command |
 | `package/contents/ui/CompactRepresentation.qml` | Panel icon and summary strip |
+| `package/contents/ui/PanelIcon.qml` | The panel icon: picks the whale design and its light, dark or monochrome artwork |
+| `package/contents/icons/` | Bundled icons: each design in light, dark and monochrome (`-symbolic`) versions |
 | `package/contents/ui/StripPill.qml` | The summary strip pill, shared by the panel and the settings preview |
 | `package/contents/ui/FullRepresentation.qml` | Popup: sandbox cards and actions |
 | `package/contents/ui/configGeneral.qml` | Settings page, with a preview of each panel style |
 | `package/contents/config/main.xml` | Settings and their defaults |
 | `tools/demo-sbx` | Fake `sbx` for testing and screenshots |
 | `docs/screenshot.png` | README screenshot |
+| `design/` | The logo designs, with previews at each size. See [design/README.md](design/README.md) |
+| `tools/make-design-previews.py` | Redraws the previews in `design/previews` from the bundled icons |
 
 Changing the widget id makes Plasma treat it as a new widget, so leave it alone.
 

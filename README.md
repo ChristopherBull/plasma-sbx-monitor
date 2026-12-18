@@ -1,8 +1,15 @@
 # Plasma SBX Monitor
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="package/contents/icons/whale-sandbox-dark.svg">
+    <img src="package/contents/icons/whale-sandbox-light.svg" width="128" alt="The project's logo: a whale surfacing through the sand in a sandbox">
+  </picture>
+</p>
+
 A lightweight KDE Plasma 6 widget showing how many [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) (`sbx`) are running.
 
-- **Panel:** an icon with a count of running sandboxes, or a summary strip such as `SBX 2`. It dims when nothing is running, or can be hidden completely.
+- **Panel:** an icon with a count of running sandboxes, or a summary strip such as `SBX 2`. It dims when nothing is running, or can be hidden completely. Pick from two whale icons, in full colour (light, dark, or to suit your panel) or monochrome to match other panel icons.
 - **Popup:** each sandbox's status, allocated CPUs and memory, published ports, agent and workspace.
 - **Sort and filter:** buttons in the popup's header sort by recently used (the default), name, or newest or oldest first, with running sandboxes first unless you untick it. A filter shows only running or only stopped sandboxes. While it's on, the filter button is highlighted and the popup says how many are hidden, with **Show all** to clear it. Both choices are remembered.
 - **Actions:** a joined Start | Stop control, open in VS Code, open a terminal, and a ⋯ menu with Remove, per sandbox. Buttons that don't apply are greyed out, and their tooltip says why.
@@ -10,6 +17,12 @@ A lightweight KDE Plasma 6 widget showing how many [Docker Sandboxes](https://do
 - **Low overhead:** one `sbx ls --json` every 30 seconds by default, no animations, and no redraw unless something changes.
 
 ![The widget's popup, listing two running sandboxes and one stopped one](docs/screenshot.png)
+
+The panel icon can be changed to suit your theme. The same count, shown with each icon choice on light and dark panels:
+
+![Each panel style on a Breeze Light and a Breeze Dark panel: the sandbox and pulse whales in colour and in monochrome, each with a count of 2, and the SBX 2 text strip](design/previews/panel-icons.svg)
+
+See [design](design/README.md) for the logos at every size.
 
 ## Requirements
 
@@ -53,6 +66,8 @@ Settings are grouped into three sections.
 | Section | Setting | Default | Notes |
 | --- | --- | --- | --- |
 | Panel appearance | Panel shows | Icon with running count | Or a text strip, `SBX n`. Vertical panels always use the icon |
+| Panel appearance | Icon | Whale in a sandbox | Or Whale with a pulse, or the Docker folder from your icon theme. Used by the icon style and on vertical panels |
+| Panel appearance | Icon colours | Full colour, to suit the panel | Or full colour light, full colour dark, or monochrome in the panel's text colour |
 | Panel appearance | Count colour | Off | Text strip only. Off uses the colour scheme's "positive" colour |
 | Panel appearance | When idle | Off | Hides the widget when no sandboxes are running. It reappears in panel edit mode |
 | Sandbox information | Refresh every | 30 seconds | Minimum 5 |

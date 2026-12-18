@@ -42,7 +42,9 @@ PlasmoidItem {
         return loaded ? i18np("%1 sandbox running", "%1 sandboxes running", runningCount) : i18n("Checking…");
     }
 
-    Plasmoid.icon: "folder-docker-symbolic"
+    // Used where Plasma shows the widget's icon outside the panel, such as the
+    // system tray's list of hidden items.
+    Plasmoid.icon: Plasmoid.configuration.iconDesign === "theme" ? "folder-docker-symbolic" : Qt.resolvedUrl("../icons/whale-" + Plasmoid.configuration.iconDesign + "-symbolic.svg").toString()
     // "Hide when nothing is running" is in effect.
     readonly property bool idleHidden: Plasmoid.configuration.hideWhenIdle && loaded && !errorText && runningCount === 0
 

@@ -10,6 +10,8 @@ KCM.SimpleKCM {
     id: page
 
     property int cfg_panelStyle
+    property string cfg_iconDesign
+    property string cfg_iconColours
     property alias cfg_stripCustomColor: stripCustomColor.checked
     property alias cfg_stripColor: stripColor.color
     property alias cfg_hideWhenIdle: hideWhenIdle.checked
@@ -90,11 +92,13 @@ KCM.SimpleKCM {
                 RowLayout {
                     anchors.centerIn: parent
                     spacing: Kirigami.Units.smallSpacing
-                    Kirigami.Icon {
+                    // Kirigami.Theme here is the mock panel's colour set, so
+                    // "to suit the panel" previews correctly.
+                    PanelIcon {
                         Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
                         Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
-                        source: "folder-docker"
-                        fallback: "package-x-generic"
+                        design: page.cfg_iconDesign
+                        colours: page.cfg_iconColours
                     }
                     PlasmaComponents.Label {
                         text: "2"
@@ -117,6 +121,57 @@ KCM.SimpleKCM {
         }
         Hint {
             text: i18n("How the widget looks in the panel, here with two sandboxes running. Vertical panels always show the icon.")
+        }
+        QQC2.ComboBox {
+            id: iconDesign
+            Kirigami.FormData.label: i18n("Icon:")
+            textRole: "text"
+            valueRole: "value"
+            model: [
+                {
+                    value: "sandbox",
+                    text: i18n("Whale in a sandbox")
+                },
+                {
+                    value: "pulse",
+                    text: i18n("Whale with a pulse")
+                },
+                {
+                    value: "theme",
+                    text: i18n("Docker folder from your icon theme")
+                }
+            ]
+            Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.cfg_iconDesign))
+            onActivated: page.cfg_iconDesign = currentValue
+        }
+        QQC2.ComboBox {
+            id: iconColours
+            Kirigami.FormData.label: i18n("Icon colours:")
+            textRole: "text"
+            valueRole: "value"
+            model: [
+                {
+                    value: "auto",
+                    text: i18n("Full colour, to suit the panel")
+                },
+                {
+                    value: "light",
+                    text: i18n("Full colour, light")
+                },
+                {
+                    value: "dark",
+                    text: i18n("Full colour, dark")
+                },
+                {
+                    value: "monochrome",
+                    text: i18n("Monochrome, like other panel icons")
+                }
+            ]
+            Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.cfg_iconColours))
+            onActivated: page.cfg_iconColours = currentValue
+        }
+        Hint {
+            text: i18n("Used by the icon style and on vertical panels. \"To suit the panel\" picks light or dark artwork to match your panel's colours.")
         }
         RowLayout {
             Kirigami.FormData.label: i18n("Count colour:")

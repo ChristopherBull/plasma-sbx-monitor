@@ -1,7 +1,10 @@
 {
   "config": {
     // Paragraphs are written one per line.
-    "MD013": false
+    "MD013": false,
+    // HTML is only for images: the README logo switches for GitHub's dark theme,
+    // and the design page shows icons at set sizes.
+    "MD033": { "allowed_elements": ["p", "picture", "source", "img"] }
   },
   "ignores": ["node_modules/**"]
 }
