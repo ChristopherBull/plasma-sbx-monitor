@@ -384,7 +384,7 @@ PlasmaExtras.Representation {
                         elide: Text.ElideRight
                     }
 
-                    // [Start | Stop]   ...   VS Code · Terminal · ⋯ (Remove)
+                    // [Start | Stop]   ...   Code editor · Terminal · ⋯ (Remove)
                     RowLayout {
                         visible: !item.confirmingRemove
                         Layout.topMargin: Kirigami.Units.smallSpacing
@@ -401,8 +401,8 @@ PlasmaExtras.Representation {
                         }
                         ActionButton {
                             iconName: "code-context"
-                            available: item.isRunning && !item.busyState && full.monitor.sshReady && full.monitor.codeAvailable
-                            tip: !full.monitor.sshReady ? i18n("SSH to sandboxes is not set up. Run: sbx setup ssh") : !full.monitor.codeAvailable ? i18n("VS Code's code command was not found") : !item.isRunning ? i18n("Start %1 to open it in VS Code", item.modelData.name) : item.busyState ? "" : i18n("Open %1 in VS Code", item.modelData.name)
+                            available: item.isRunning && !item.busyState && full.monitor.editorProgram !== "" && full.monitor.editorAvailable && (full.monitor.sshReady || !full.monitor.editorNeedsSsh)
+                            tip: full.monitor.editorProgram === "" ? i18n("No code editor is set in this widget's settings") : !full.monitor.editorAvailable ? i18n("The code editor program \"%1\" was not found", full.monitor.editorProgram) : full.monitor.editorNeedsSsh && !full.monitor.sshReady ? i18n("SSH to sandboxes is not set up. Run: sbx setup ssh") : !item.isRunning ? i18n("Start %1 to open it in your code editor", item.modelData.name) : item.busyState ? "" : i18n("Open %1 in your code editor", item.modelData.name)
                             onTriggered: full.monitor.openInEditor(item.modelData)
                         }
                         ActionButton {

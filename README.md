@@ -11,7 +11,7 @@ A KDE Plasma 6 panel widget for [Docker Sandboxes](https://docs.docker.com/ai/sa
 
 - **Panel:** an icon with the number of running sandboxes, or a text strip such as `SBX 2`. It dims when nothing is running, or can hide itself. There are two whale icons, each in full colour, in your colour scheme's colours, or monochrome.
 - **Popup:** each sandbox's status, CPUs, memory, published ports, agent and workspace.
-- **Actions:** start, stop, open in VS Code, open a terminal, or remove each sandbox (see [Actions](#actions)).
+- **Actions:** start, stop, open in your code editor (VS Code, Cursor, Zed and others, or your own command), open a terminal, or remove each sandbox (see [Actions](#actions)).
 - **Sort and filter:** sort by recently used, name, newest or oldest, with running sandboxes first. Filter to show only running or only stopped sandboxes. The popup says how many are hidden, with **Show all** to clear the filter. Both settings are remembered.
 - **Low overhead:** one `sbx ls --json` every 30 seconds, and it only redraws when something changes.
 
@@ -70,6 +70,8 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 | Sandbox information | Refresh every | 30 seconds | Minimum 5 |
 | Sandbox information | CPU and memory | On | See below |
 | Programs | sbx program | `sbx` | Use a full path if Plasma cannot find it |
+| Programs | Code editor | VS Code | Or VSCodium, Cursor, Windsurf, Zed, or Custom. Picking one fills in the command below |
+| Programs | Code editor command | `code --remote ssh-remote+{host} {path}` | `{host}` becomes `NAME.sbx`, `{name}` the sandbox name and `{path}` its workspace |
 | Programs | Terminal command | Empty | Empty uses the terminal chosen in System Settings, run as `TERMINAL -e`. Otherwise give a command that the shell command is appended to, such as `kitty` or `gnome-terminal --` |
 
 ## Actions
@@ -78,13 +80,13 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 | --- | --- | --- |
 | Start | Stopped | `sbx run --detach --name NAME` |
 | Stop | Running | `sbx stop NAME` |
-| Open in VS Code | Running, and SSH set up | `code --remote ssh-remote+NAME.sbx WORKSPACE` |
+| Open in code editor | Running, and SSH set up if the command uses `{host}` | The code editor command, e.g. `code --remote ssh-remote+NAME.sbx WORKSPACE` |
 | Terminal | Running | `sbx exec -it -w WORKSPACE NAME bash` in a new terminal window |
 | Remove (⋯ menu) | Stopped, after confirming | `sbx rm --force NAME` |
 
 Buttons that don't apply are greyed out, and their tooltip says why.
 
-Open in VS Code needs the [Remote - SSH](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh) extension, the `code` command on your `PATH`, and SSH access to sandboxes, which you set up once with:
+Open in code editor needs the editor's command on your `PATH` (and for VS Code, the [Remote - SSH](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh) extension), and SSH access to sandboxes, which you set up once with:
 
 ```bash
 sbx setup ssh
