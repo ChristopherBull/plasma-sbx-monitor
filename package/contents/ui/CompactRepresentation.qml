@@ -37,13 +37,13 @@ MouseArea {
         rowSpacing: 0
         columnSpacing: Kirigami.Units.smallSpacing
 
-        Kirigami.Icon {
+        PanelIcon {
             readonly property int size: Math.min(Kirigami.Units.iconSizes.medium, compact.vertical ? compact.width : compact.height)
             Layout.preferredWidth: size
             Layout.preferredHeight: size
             Layout.alignment: Qt.AlignCenter
-            source: Plasmoid.icon
-            fallback: "package-x-generic"
+            design: Plasmoid.configuration.iconDesign // qmllint disable missing-property
+            colours: Plasmoid.configuration.iconColours // qmllint disable missing-property
             opacity: compact.active && !compact.monitor.errorText ? 1 : 0.5
 
             // Error badge over the icon's corner.
