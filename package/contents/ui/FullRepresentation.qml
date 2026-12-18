@@ -692,11 +692,13 @@ PlasmaExtras.Representation {
             id: mouse
             anchors.fill: parent
             enabled: pill.available
-            cursorShape: Qt.PointingHandCursor
             onClicked: pill.activate()
         }
+        // The cursor is set here, not on the MouseArea: a disabled MouseArea still
+        // shows its cursor.
         HoverHandler {
             id: hover
+            cursorShape: pill.available ? Qt.PointingHandCursor : Qt.ArrowCursor
         }
         PlasmaComponents.ToolTip {
             text: pill.tip
