@@ -34,5 +34,14 @@
         <entry name="sbxPath" type="String">
             <default>sbx</default>
         </entry>
+        <entry name="sortOrder" type="String">
+            <default>recent</default>
+        </entry>
+        <entry name="runningFirst" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="statusFilter" type="String">
+            <default>all</default>
+        </entry>
     </group>
 </kcfg>

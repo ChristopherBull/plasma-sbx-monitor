@@ -4,6 +4,7 @@ A lightweight KDE Plasma 6 widget showing how many [Docker Sandboxes](https://do
 
 - **Panel:** an icon with a count of running sandboxes, or a summary strip such as `SBX 2`. It dims when nothing is running, or can be hidden completely.
 - **Popup:** each sandbox's status, allocated CPUs and memory, published ports, agent and workspace.
+- **Sort and filter:** buttons in the popup's header sort by recently used (the default), name, or newest or oldest first, with running sandboxes first unless you untick it. A filter shows only running or only stopped sandboxes. While it's on, the filter button is highlighted and the popup says how many are hidden, with **Show all** to clear it. Both choices are remembered.
 - **Actions:** a joined Start | Stop control, open in VS Code, open a terminal, and a ⋯ menu with Remove, per sandbox. Buttons that don't apply are greyed out, and their tooltip says why.
 - **Auto height:** the popup's height fits the list, then scrolls. Its width can still be dragged.
 - **Low overhead:** one `sbx ls --json` every 30 seconds by default, no animations, and no redraw unless something changes.
