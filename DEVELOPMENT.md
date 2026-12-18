@@ -83,6 +83,8 @@ npx markdownlint-cli2 "**/*.md"
 
 Add real words that cspell doesn't know, such as command names, to `words` in `cspell.json`.
 
+In VS Code, the recommended [Code Spell Checker](https://marketplace.visualstudio.com/items?itemName=streetsidesoftware.code-spell-checker) extension (optional) uses the same `cspell.json`, so it flags the same words as you type. Run `npm ci` first so it can find the British English and software terms dictionaries.
+
 ## Releasing
 
 Releases are automatic. Every change to `package/` must bump `Version` in `package/metadata.json` (CI checks this). When it reaches `main`, the release workflow sees that the version has no release yet, tags the commit `vVERSION`, builds the `.plasmoid` and publishes a GitHub release with it attached and notes generated from the merged pull requests. Changes outside `package/`, such as to the README, don't run the release at all.
