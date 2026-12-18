@@ -719,6 +719,17 @@ PlasmaExtras.Representation {
         width: Kirigami.Units.gridUnit * 13
         height: Math.min(portList.contentHeight, Kirigami.Units.gridUnit * 10) + topPadding + bottomPadding
         padding: Kirigami.Units.smallSpacing
+        // Opaque: the theme's popup frame is translucent and, inside the widget's own
+        // window, has no blur behind it, so the cards showed through.
+        Kirigami.Theme.colorSet: Kirigami.Theme.Window
+        Kirigami.Theme.inherit: false
+        background: Rectangle {
+            readonly property color ink: Kirigami.Theme.textColor
+            color: Kirigami.Theme.backgroundColor
+            radius: Kirigami.Units.cornerRadius
+            border.width: 1
+            border.color: Qt.rgba(ink.r, ink.g, ink.b, 0.25)
+        }
         function openPort(index) {
             const port = ports[index];
             if (running && port && port.url) {
@@ -749,7 +760,7 @@ PlasmaExtras.Representation {
                 text: portsPopup.running ? i18np("%1 published port · click to open", "%1 published ports · click to open", portsPopup.ports.length) : i18n("Start %1 to open its ports", portsPopup.sandboxName)
                 textFormat: Text.PlainText
                 font: Kirigami.Theme.smallFont
-                opacity: 0.7
+                opacity: 0.85
                 elide: Text.ElideRight
             }
             delegate: PlasmaComponents.ItemDelegate {
@@ -773,7 +784,7 @@ PlasmaExtras.Representation {
                         text: !portRow.modelData.url ? i18n("UDP") : portRow.modelData.sandbox !== portRow.modelData.host ? i18n("→ sandbox %1", portRow.modelData.sandbox) : ""
                         textFormat: Text.PlainText
                         font: Kirigami.Theme.smallFont
-                        opacity: 0.6
+                        opacity: 0.8
                         elide: Text.ElideRight
                     }
                     PlasmaComponents.Label {
@@ -781,7 +792,7 @@ PlasmaExtras.Representation {
                         text: i18n("↗ Open")
                         textFormat: Text.PlainText
                         font: Kirigami.Theme.smallFont
-                        opacity: portRow.hovered || portRow.highlighted ? 1 : 0.6
+                        opacity: portRow.hovered || portRow.highlighted ? 1 : 0.8
                     }
                 }
             }
