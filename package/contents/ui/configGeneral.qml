@@ -4,9 +4,12 @@ import QtQuick.Layouts
 import org.kde.kcmutils as KCM
 import org.kde.kirigami as Kirigami
 import org.kde.kquickcontrols as KQuickControls
+import org.kde.plasma.components as PlasmaComponents
 
 KCM.SimpleKCM {
-    property alias cfg_panelStyle: panelStyle.currentIndex
+    id: page
+
+    property int cfg_panelStyle
     property alias cfg_stripCustomColor: stripCustomColor.checked
     property alias cfg_stripColor: stripColor.color
     property alias cfg_hideWhenIdle: hideWhenIdle.checked
@@ -23,22 +26,97 @@ KCM.SimpleKCM {
         opacity: 0.8
     }
 
+    // A panel style to pick: a preview of it on a mock panel, with a radio
+    // button underneath. Clicking either selects it.
+    component StyleChoice: ColumnLayout {
+        id: choice
+
+        required property int styleIndex
+        property alias text: radio.text
+        default property alias preview: mockPanel.data
+        readonly property bool selected: page.cfg_panelStyle === styleIndex
+
+        spacing: Kirigami.Units.smallSpacing
+
+        // Uses the panel's colour set, so the preview follows the colour scheme.
+        Rectangle {
+            id: mockPanel
+            Layout.alignment: Qt.AlignHCenter
+            implicitWidth: Kirigami.Units.gridUnit * 7
+            implicitHeight: Kirigami.Units.gridUnit * 2
+            radius: Kirigami.Units.smallSpacing
+            Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
+            Kirigami.Theme.inherit: false
+            color: Kirigami.Theme.backgroundColor
+            border.width: choice.selected ? 2 : 1
+            border.color: choice.selected ? page.highlightColour : page.outlineColour
+            Accessible.ignored: true
+
+            TapHandler {
+                onTapped: page.cfg_panelStyle = choice.styleIndex
+            }
+        }
+        // Not checkable: the binding below keeps it in step with the setting.
+        QQC2.RadioButton {
+            id: radio
+            Layout.alignment: Qt.AlignHCenter
+            checkable: false
+            checked: choice.selected
+            onClicked: page.cfg_panelStyle = choice.styleIndex
+        }
+    }
+
+    // The settings page's own colours, for the preview outlines.
+    readonly property color highlightColour: Kirigami.Theme.highlightColor
+    readonly property color outlineColour: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.2)
+
     Kirigami.FormLayout {
         Item {
             Kirigami.FormData.isSection: true
             Kirigami.FormData.label: i18n("Panel appearance")
         }
-        QQC2.ComboBox {
-            id: panelStyle
+        RowLayout {
             Kirigami.FormData.label: i18n("Panel shows:")
-            model: [i18n("Icon with running count"), i18n("Text strip: \"SBX\" and running count")]
+            spacing: Kirigami.Units.largeSpacing * 2
+
+            StyleChoice {
+                styleIndex: 0
+                text: i18n("Icon with running count")
+
+                RowLayout {
+                    anchors.centerIn: parent
+                    spacing: Kirigami.Units.smallSpacing
+                    Kirigami.Icon {
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                        source: "folder-docker"
+                        fallback: "package-x-generic"
+                    }
+                    PlasmaComponents.Label {
+                        text: "2"
+                        textFormat: Text.PlainText
+                        font.bold: true
+                    }
+                }
+            }
+            StyleChoice {
+                styleIndex: 1
+                text: i18n("Text strip")
+
+                StripPill {
+                    anchors.centerIn: parent
+                    value: "2"
+                    // Kirigami.Theme here is the mock panel's colour set.
+                    valueColor: stripCustomColor.checked ? stripColor.color : Kirigami.Theme.positiveTextColor
+                }
+            }
         }
         Hint {
-            text: i18n("How the widget looks in the panel. Vertical panels always show the icon.")
+            text: i18n("How the widget looks in the panel, here with two sandboxes running. Vertical panels always show the icon.")
         }
         RowLayout {
             Kirigami.FormData.label: i18n("Count colour:")
-            visible: panelStyle.currentIndex === 1
+            visible: page.cfg_panelStyle === 1
             QQC2.CheckBox {
                 id: stripCustomColor
                 text: i18n("Use a custom colour")
@@ -50,7 +128,7 @@ KCM.SimpleKCM {
             }
         }
         Hint {
-            visible: panelStyle.currentIndex === 1
+            visible: page.cfg_panelStyle === 1
             text: i18n("Otherwise the count uses your colour scheme's positive colour while sandboxes are running.")
         }
         QQC2.CheckBox {

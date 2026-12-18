@@ -65,67 +65,13 @@ MouseArea {
         }
     }
 
-    // Summary strip: "SBX 2" in a rounded outline, with room for more items later. Value colours
-    // are colour-scheme roles (positive, negative, disabled), never fixed.
-    // Static text only; it repaints only when a value changes.
-    Rectangle {
+    StripPill {
         id: strip
         visible: compact.showStrip
         anchors.centerIn: parent
-        implicitWidth: stripRow.implicitWidth + Kirigami.Units.smallSpacing * 3
-        implicitHeight: Math.min(compact.height, stripRow.implicitHeight + Math.round(Kirigami.Units.smallSpacing * 1.25))
-        height: implicitHeight
-        width: implicitWidth
-        radius: height / 2
-        // Matched to the system monitor strip: a recessed well (the panel shaded
-        // 20% darker) with a faint outline of the theme's text colour at 15%.
-        // Only the theme's own colours plus transparency, so it follows the scheme.
-        color: Qt.rgba(0, 0, 0, 0.2)
-        border.width: 1
-        border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
-
-        RowLayout {
-            id: stripRow
-            anchors.centerIn: parent
-            spacing: Kirigami.Units.largeSpacing
-
-            StripItem {
-                label: "SBX"
-                icon: compact.monitor.errorText ? compact.errorIcon : ""
-                value: String(compact.monitor.runningCount)
-                valueColor: compact.monitor.errorText ? Kirigami.Theme.negativeTextColor : !compact.active ? Kirigami.Theme.disabledTextColor : Plasmoid.configuration.stripCustomColor ? Plasmoid.configuration.stripColor : Kirigami.Theme.positiveTextColor // qmllint disable missing-property
-            }
-        }
-    }
-
-    component StripItem: RowLayout {
-        id: stripItem
-        property string label
-        property string value
-        property color valueColor
-        // When set, shown instead of the value (e.g. an error emblem).
-        property string icon
-        spacing: Kirigami.Units.largeSpacing * 2
-
-        PlasmaComponents.Label {
-            text: stripItem.label
-            textFormat: Text.PlainText
-            font: Kirigami.Theme.smallFont
-            opacity: 0.5
-        }
-        Kirigami.Icon {
-            visible: stripItem.icon !== ""
-            source: stripItem.icon
-            Layout.preferredWidth: Kirigami.Units.iconSizes.small
-            Layout.preferredHeight: Kirigami.Units.iconSizes.small
-        }
-        PlasmaComponents.Label {
-            visible: stripItem.icon === ""
-            text: stripItem.value
-            textFormat: Text.PlainText
-            font.pointSize: Kirigami.Theme.smallFont.pointSize
-            font.bold: true
-            color: stripItem.valueColor
-        }
+        maxHeight: compact.height
+        icon: compact.monitor.errorText ? compact.errorIcon : ""
+        value: String(compact.monitor.runningCount)
+        valueColor: compact.monitor.errorText ? Kirigami.Theme.negativeTextColor : !compact.active ? Kirigami.Theme.disabledTextColor : Plasmoid.configuration.stripCustomColor ? Plasmoid.configuration.stripColor : Kirigami.Theme.positiveTextColor // qmllint disable missing-property
     }
 }
