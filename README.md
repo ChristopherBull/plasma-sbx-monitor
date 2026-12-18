@@ -66,7 +66,7 @@ Settings are grouped into three sections.
 | Section | Setting | Default | Notes |
 | --- | --- | --- | --- |
 | Panel appearance | Panel shows | Icon with running count | Or a text strip, `SBX n`. Vertical panels always use the icon |
-| Panel appearance | Icon | Whale in a sandbox | Or Whale with a pulse, or the Docker folder from your icon theme. Used by the icon style and on vertical panels |
+| Panel appearance | Icon | Whale in a sandbox | Or Whale with a pulse, or the Docker folder from your icon theme (monochrome only). Used by the icon style and on vertical panels |
 | Panel appearance | Icon colours | Full colour, light or dark to suit the panel | Or full colour light, full colour dark, your colour scheme's colours, or monochrome in the panel's text colour |
 | Panel appearance | Count colour | Off | Text strip only. Off uses the colour scheme's "positive" colour |
 | Panel appearance | When idle | Off | Hides the widget when no sandboxes are running. It reappears in panel edit mode |
