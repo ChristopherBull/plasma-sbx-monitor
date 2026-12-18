@@ -7,18 +7,17 @@
   </picture>
 </p>
 
-A lightweight KDE Plasma 6 widget showing how many [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) (`sbx`) are running.
+A KDE Plasma 6 panel widget for [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) (`sbx`). It shows how many are running, and each one's CPUs, memory and ports.
 
-- **Panel:** an icon with a count of running sandboxes, or a summary strip such as `SBX 2`. It dims when nothing is running, or can be hidden completely. Pick from two whale icons, in full colour (light, dark, or to suit your panel), in your colour scheme's colours, or monochrome to match other panel icons.
-- **Popup:** each sandbox's status, allocated CPUs and memory, published ports, agent and workspace.
-- **Sort and filter:** buttons in the popup's header sort by recently used (the default), name, or newest or oldest first, with running sandboxes first unless you untick it. A filter shows only running or only stopped sandboxes. While it's on, the filter button is highlighted and the popup says how many are hidden, with **Show all** to clear it. Both choices are remembered.
-- **Actions:** a joined Start | Stop control, open in VS Code, open a terminal, and a ⋯ menu with Remove, per sandbox. Buttons that don't apply are greyed out, and their tooltip says why.
-- **Auto height:** the popup's height fits the list, then scrolls. Its width can still be dragged.
-- **Low overhead:** one `sbx ls --json` every 30 seconds by default, no animations, and no redraw unless something changes.
+- **Panel:** an icon with the number of running sandboxes, or a text strip such as `SBX 2`. It dims when nothing is running, or can hide itself. There are two whale icons, each in full colour, in your colour scheme's colours, or monochrome.
+- **Popup:** each sandbox's status, CPUs, memory, published ports, agent and workspace.
+- **Actions:** start, stop, open in VS Code, open a terminal, or remove each sandbox (see [Actions](#actions)).
+- **Sort and filter:** sort by recently used, name, newest or oldest, with running sandboxes first. Filter to show only running or only stopped sandboxes. The popup says how many are hidden, with **Show all** to clear the filter. Both settings are remembered.
+- **Low overhead:** one `sbx ls --json` every 30 seconds, and it only redraws when something changes.
 
 ![The widget's popup, listing two running sandboxes and one stopped one](docs/screenshot.png)
 
-The panel icon can be changed to suit your theme. The same count, shown with each icon choice on light and dark panels:
+Each panel style, on light and dark panels:
 
 ![Each panel style on a Breeze Light and a Breeze Dark panel: the sandbox and pulse whales in colour and in monochrome, each with a count of 2, and the SBX 2 text strip](design/previews/panel-icons.svg)
 
@@ -61,12 +60,10 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 
 ## Settings
 
-Settings are grouped into three sections.
-
 | Section | Setting | Default | Notes |
 | --- | --- | --- | --- |
 | Panel appearance | Panel shows | Icon with running count | Or a text strip, `SBX n`. Vertical panels always use the icon |
-| Panel appearance | Icon | Whale in a sandbox | Or Whale with a pulse, or the Docker folder from your icon theme (monochrome only). Used by the icon style and on vertical panels |
+| Panel appearance | Icon | Whale in a sandbox | Or Whale with a pulse, or the Docker folder from your icon theme (monochrome only) |
 | Panel appearance | Icon colours | Full colour, light or dark to suit the panel | Or full colour light, full colour dark, your colour scheme's colours, or monochrome in the panel's text colour |
 | Panel appearance | Count colour | Off | Text strip only. Off uses the colour scheme's "positive" colour |
 | Panel appearance | When idle | Off | Hides the widget when no sandboxes are running. It reappears in panel edit mode |
@@ -85,7 +82,7 @@ Settings are grouped into three sections.
 | Terminal | Running | `sbx exec -it -w WORKSPACE NAME bash` in a new terminal window |
 | Remove (⋯ menu) | Stopped, after confirming | `sbx rm --force NAME` |
 
-Start and Stop share one control. The segment for the current state is filled in: green for Start while running, dark and sunken for Stop while stopped. The other segment is the action you can take. Remove is in the ⋯ menu, which has room for more actions later, and needs the sandbox stopped first.
+Buttons that don't apply are greyed out, and their tooltip says why.
 
 Open in VS Code needs the [Remote - SSH](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh) extension, the `code` command on your `PATH`, and SSH access to sandboxes, which you set up once with:
 
@@ -95,11 +92,11 @@ sbx setup ssh
 
 ## How allocation is read
 
-`sbx ls --json` doesn't report CPU or memory, so the widget asks each running sandbox briefly, only while the popup is open. `sbx exec` starts a stopped sandbox, so in a rare race a sandbox that has just stopped could be restarted; turn **CPU and memory** off to rule this out. The memory shown is slightly below the amount allocated.
+`sbx ls --json` doesn't include CPU or memory, so while the popup is open the widget asks each running sandbox directly. Because `sbx exec` starts a stopped sandbox, one that stops at just the wrong moment could be restarted. Turn off **CPU and memory** to avoid this. Memory shows slightly less than was allocated.
 
 ## If sbx is not found
 
-If the widget can't find or run `sbx`, its icon gets an error emblem and the popup explains how to fix it, with links to Docker's installation guide and the widget's settings. Plasma may not see `PATH` changes made in your shell's own config, so a full path in **sbx program** often fixes it.
+If the widget can't find or run `sbx`, its icon shows an error emblem and the popup links to Docker's installation guide and the widget's settings. Plasma doesn't always see `PATH` changes made in your shell config, so setting a full path in **sbx program** usually fixes it.
 
 ## Development
 

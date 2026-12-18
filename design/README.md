@@ -17,18 +17,9 @@ Each comes in light and dark full colour, a version that takes its colours from 
 
 ## In the panel
 
-The panel shows the chosen icon next to the number of running sandboxes, or a text strip instead.
-
 ![Each panel style on a Breeze Light and a Breeze Dark panel: both designs in colour and in monochrome, each with a count of 2, and the SBX 2 text strip](previews/panel-icons.svg)
 
-## Choices in the settings
-
-| Setting | Options |
-| --- | --- |
-| Icon | Whale in a sandbox (default), Whale with a pulse, or the Docker folder from your icon theme (monochrome only) |
-| Icon colours | Full colour, light or dark to suit the panel (default); full colour light; full colour dark; colours from your colour scheme; or monochrome |
-
-"To suit the panel" uses the dark version on a dark panel and the light version on a light one. Monochrome is drawn in the panel's text colour, like Plasma's own panel icons.
+The icon and its colours are chosen in the widget's [settings](../README.md#settings). "To suit the panel" uses the dark version on a dark panel and the light version on a light one. Monochrome is drawn in the panel's text colour, like Plasma's own panel icons.
 
 ## Files
 
@@ -42,9 +33,9 @@ The panel shows the chosen icon next to the number of running sandboxes, or a te
 
 `DESIGN` is `sandbox` or `pulse`.
 
-The adaptive logos follow the system's light or dark mode in a web browser. In Plasma, they take their colours from the colour scheme through the `ColorScheme-Background`, `ColorScheme-Highlight` and `ColorScheme-PositiveText` classes, the same as the `-theme` icons.
+In a browser, the adaptive logos follow the system's light or dark mode. In Plasma, they use the colour scheme through the `ColorScheme-Background`, `ColorScheme-Highlight` and `ColorScheme-PositiveText` classes, like the `-theme` icons.
 
-Shown at their actual sizes, on this page's own background:
+At actual size, on this page's background:
 
 | | 128px | 64px | 32px | 22px | 16px |
 | --- | --- | --- | --- | --- | --- |

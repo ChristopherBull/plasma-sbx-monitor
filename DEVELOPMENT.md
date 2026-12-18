@@ -9,16 +9,16 @@ Notes for working on the widget. For installing and using it, see the [README](R
 | `package/metadata.json` | Widget id (`net.chrisbull.sbxmonitor`), name and version |
 | `package/contents/ui/main.qml` | State, polling, and every `sbx` command |
 | `package/contents/ui/CompactRepresentation.qml` | Panel icon and summary strip |
-| `package/contents/ui/PanelIcon.qml` | The panel icon: picks the whale design and its light, dark or monochrome artwork |
-| `package/contents/icons/` | Bundled icons: each design in light, dark and monochrome (`-symbolic`) versions |
-| `package/contents/ui/StripPill.qml` | The summary strip pill, shared by the panel and the settings preview |
+| `package/contents/ui/PanelIcon.qml` | Panel icon: picks the design and its light, dark or monochrome version |
+| `package/contents/ui/StripPill.qml` | Summary strip, shared by the panel and the settings preview |
 | `package/contents/ui/FullRepresentation.qml` | Popup: sandbox cards and actions |
 | `package/contents/ui/configGeneral.qml` | Settings page, with a preview of each panel style |
 | `package/contents/config/main.xml` | Settings and their defaults |
+| `package/contents/icons/` | Bundled icons: each design in light, dark, theme and monochrome (`-symbolic`) versions |
 | `tools/demo-sbx` | Fake `sbx` for testing and screenshots |
 | `docs/screenshot.png` | README screenshot |
-| `design/` | The logo designs, with previews at each size. See [design/README.md](design/README.md) |
-| `tools/make-design-previews.py` | Redraws the previews in `design/previews` from the bundled icons |
+| `design/` | Logos and previews at each size. See [design/README.md](design/README.md) |
+| `tools/make-design-previews.py` | Redraws `design/previews` from the bundled icons |
 
 Changing the widget id makes Plasma treat it as a new widget, so leave it alone.
 
@@ -44,9 +44,7 @@ To see the "sbx not found" state, set **sbx program** to something that doesn't 
 
 ## How allocation is read
 
-`sbx ls --json` reports no CPU or memory, so `main.qml` runs `nproc` and reads `/proc/meminfo` with `sbx exec` inside each running sandbox. It does this only while the popup is open, and normally once per sandbox run.
-
-`sbx exec` starts a stopped sandbox, so it is only called immediately after a listing reports the sandbox as running. The memory shown is what the sandbox's kernel reports, which is slightly below the amount allocated.
+`main.qml` runs `nproc` and reads `/proc/meminfo` with `sbx exec` inside each running sandbox, normally once per sandbox run. To avoid starting a stopped sandbox, it only calls `sbx exec` straight after a listing reports the sandbox as running. Memory is what the sandbox's kernel reports. See also the [README](README.md#how-allocation-is-read).
 
 ## Plasma gotchas
 
@@ -83,11 +81,9 @@ npx markdownlint-cli2 "**/*.md"
 
 Add real words that cspell doesn't know, such as command names, to `words` in `cspell.json`.
 
-In VS Code, the recommended [Code Spell Checker](https://marketplace.visualstudio.com/items?itemName=streetsidesoftware.code-spell-checker) extension (optional) uses the same `cspell.json`, so it flags the same words as you type. Run `npm ci` first so it can find the British English and software terms dictionaries.
-
 ## Releasing
 
-Releases are automatic. Every change to `package/` must bump `Version` in `package/metadata.json` (CI checks this). When it reaches `main`, the release workflow sees that the version has no release yet, tags the commit `vVERSION`, builds the `.plasmoid` and publishes a GitHub release with it attached and notes generated from the merged pull requests. Changes outside `package/`, such as to the README, don't run the release at all.
+Every change to `package/` must bump `Version` in `package/metadata.json` (CI checks this). When a new version reaches `main`, the release workflow tags it `vVERSION`, builds the `.plasmoid`, and publishes a GitHub release with notes from the merged pull requests. Changes outside `package/` don't trigger a release.
 
 To retry a failed release, run the **Release** workflow by hand from the Actions tab.
 
