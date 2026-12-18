@@ -7,12 +7,12 @@
             }
         ],
         "Category": "System Information",
-        "Description": "Shows how many Docker Sandboxes (sbx) are running, and what they have been allocated",
-        "Icon": "folder-docker",
+        "Description": "Shows how many Docker Sandboxes (sbx) are running, with each one's CPUs, memory and ports",
+        "Icon": "/icons/whale-sandbox-theme.svg",
         "Id": "net.chrisbull.sbxmonitor",
         "License": "MIT",
         "Name": "Docker Sandboxes",
-        "Version": "1.8.0",
+        "Version": "1.8.1",
         "Website": "https://github.com/ChristopherBull/plasma-sbx-monitor"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
