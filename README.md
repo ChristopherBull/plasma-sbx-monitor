@@ -9,7 +9,7 @@
 
 A lightweight KDE Plasma 6 widget showing how many [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) (`sbx`) are running.
 
-- **Panel:** an icon with a count of running sandboxes, or a summary strip such as `SBX 2`. It dims when nothing is running, or can be hidden completely. Pick from two whale icons, in full colour (light, dark, or to suit your panel) or monochrome to match other panel icons.
+- **Panel:** an icon with a count of running sandboxes, or a summary strip such as `SBX 2`. It dims when nothing is running, or can be hidden completely. Pick from two whale icons, in full colour (light, dark, or to suit your panel), in your colour scheme's colours, or monochrome to match other panel icons.
 - **Popup:** each sandbox's status, allocated CPUs and memory, published ports, agent and workspace.
 - **Sort and filter:** buttons in the popup's header sort by recently used (the default), name, or newest or oldest first, with running sandboxes first unless you untick it. A filter shows only running or only stopped sandboxes. While it's on, the filter button is highlighted and the popup says how many are hidden, with **Show all** to clear it. Both choices are remembered.
 - **Actions:** a joined Start | Stop control, open in VS Code, open a terminal, and a ⋯ menu with Remove, per sandbox. Buttons that don't apply are greyed out, and their tooltip says why.
@@ -67,7 +67,7 @@ Settings are grouped into three sections.
 | --- | --- | --- | --- |
 | Panel appearance | Panel shows | Icon with running count | Or a text strip, `SBX n`. Vertical panels always use the icon |
 | Panel appearance | Icon | Whale in a sandbox | Or Whale with a pulse, or the Docker folder from your icon theme. Used by the icon style and on vertical panels |
-| Panel appearance | Icon colours | Full colour, to suit the panel | Or full colour light, full colour dark, or monochrome in the panel's text colour |
+| Panel appearance | Icon colours | Full colour, light or dark to suit the panel | Or full colour light, full colour dark, your colour scheme's colours, or monochrome in the panel's text colour |
 | Panel appearance | Count colour | Off | Text strip only. Off uses the colour scheme's "positive" colour |
 | Panel appearance | When idle | Off | Hides the widget when no sandboxes are running. It reappears in panel edit mode |
 | Sandbox information | Refresh every | 30 seconds | Minimum 5 |
