@@ -152,7 +152,7 @@ KCM.SimpleKCM {
             model: [
                 {
                     value: "auto",
-                    text: i18n("Full colour, to suit the panel")
+                    text: i18n("Full colour, light or dark to suit the panel")
                 },
                 {
                     value: "light",
@@ -163,6 +163,10 @@ KCM.SimpleKCM {
                     text: i18n("Full colour, dark")
                 },
                 {
+                    value: "theme",
+                    text: i18n("Colours from your colour scheme")
+                },
+                {
                     value: "monochrome",
                     text: i18n("Monochrome, like other panel icons")
                 }
@@ -171,7 +175,7 @@ KCM.SimpleKCM {
             onActivated: page.cfg_iconColours = currentValue
         }
         Hint {
-            text: i18n("Used by the icon style and on vertical panels. \"To suit the panel\" picks light or dark artwork to match your panel's colours.")
+            text: i18n("Used by the icon style and on vertical panels. Full colour keeps the icon's own colours; \"to suit the panel\" uses the dark version on a dark panel. Colour scheme uses your accent, background and positive colours.")
         }
         RowLayout {
             Kirigami.FormData.label: i18n("Count colour:")
