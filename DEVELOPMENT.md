@@ -60,7 +60,7 @@ To see the "sbx not found" state, set **sbx program** to something that doesn't 
 
 ## Checks
 
-CI runs on every pull request and on `main`:
+CI runs on every pull request and on `main`. The QML checks only run when `package/` changes.
 
 | Check | What it does |
 | --- | --- |

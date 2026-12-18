@@ -8,36 +8,16 @@ on:
 permissions:
   contents: read
 
-jobs:
-  qml:
-    name: QML lint and format
-    runs-on: ubuntu-latest
-    # Arch has current Qt 6 and the KDE QML modules, so qmllint can resolve every import.
-    container: archlinux:latest@sha256:41533ff3bb032b592d715e3b9cb77853bb2135778af096eb618cec6e80eac08c
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Qt and KDE QML modules
-        run: pacman -Syu --noconfirm --needed diffutils qt6-declarative kirigami libplasma plasma5support kdeclarative kcmutils
-      # Unqualified-access warnings are off: Plasma provides i18n() as a context
-      # function, which qmllint can't see. Any other warning fails the build.
-      - name: qmllint
-        run: /usr/lib/qt6/bin/qmllint --unqualified disable --max-warnings 0 package/contents/ui/*.qml package/contents/config/*.qml
-      - name: qmlformat check
-        run: |
-          status=0
-          for f in package/contents/ui/*.qml package/contents/config/*.qml; do
-            if ! /usr/lib/qt6/bin/qmlformat "$f" | diff -u "$f" -; then
-              echo "::error file=$f::Not formatted. Run: qmlformat -i $f"
-              status=1
-            fi
-          done
-          exit $status
+# A new push to a pull request cancels the run for the previous one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+jobs:
   metadata:
     name: Metadata and version
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,6 +37,7 @@ jobs:
   text:
     name: Spelling and Markdown
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
