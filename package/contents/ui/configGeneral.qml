@@ -147,6 +147,8 @@ KCM.SimpleKCM {
         QQC2.ComboBox {
             id: iconColours
             Kirigami.FormData.label: i18n("Icon colours:")
+            // The icon theme's own icon comes in one style only.
+            enabled: page.cfg_iconDesign !== "theme"
             textRole: "text"
             valueRole: "value"
             model: [
@@ -175,7 +177,7 @@ KCM.SimpleKCM {
             onActivated: page.cfg_iconColours = currentValue
         }
         Hint {
-            text: i18n("Used by the icon style and on vertical panels. Full colour keeps the icon's own colours; \"to suit the panel\" uses the dark version on a dark panel. Colour scheme uses your accent, background and positive colours.")
+            text: i18n("Used by the icon style and on vertical panels. Full colour keeps the icon's own colours; \"to suit the panel\" uses the dark version on a dark panel. Colour scheme uses your accent, background and positive colours. The icon theme's Docker folder has no colour choices.")
         }
         RowLayout {
             Kirigami.FormData.label: i18n("Count colour:")

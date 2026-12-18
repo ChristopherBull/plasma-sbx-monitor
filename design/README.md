@@ -25,7 +25,7 @@ The panel shows the chosen icon next to the number of running sandboxes, or a te
 
 | Setting | Options |
 | --- | --- |
-| Icon | Whale in a sandbox (default), Whale with a pulse, or the Docker folder from your icon theme |
+| Icon | Whale in a sandbox (default), Whale with a pulse, or the Docker folder from your icon theme (monochrome only) |
 | Icon colours | Full colour, light or dark to suit the panel (default); full colour light; full colour dark; colours from your colour scheme; or monochrome |
 
 "To suit the panel" uses the dark version on a dark panel and the light version on a light one. Monochrome is drawn in the panel's text colour, like Plasma's own panel icons.
