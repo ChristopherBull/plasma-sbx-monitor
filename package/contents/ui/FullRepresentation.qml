@@ -692,10 +692,11 @@ PlasmaExtras.Representation {
             id: mouse
             anchors.fill: parent
             enabled: pill.available
+            // Set on both: an enabled MouseArea's cursor wins over the HoverHandler's,
+            // and a disabled one still shows its cursor.
+            cursorShape: pill.available ? Qt.PointingHandCursor : Qt.ArrowCursor
             onClicked: pill.activate()
         }
-        // The cursor is set here, not on the MouseArea: a disabled MouseArea still
-        // shows its cursor.
         HoverHandler {
             id: hover
             cursorShape: pill.available ? Qt.PointingHandCursor : Qt.ArrowCursor
