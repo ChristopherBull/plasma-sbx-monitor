@@ -19,6 +19,7 @@ KCM.SimpleKCM {
     property alias cfg_showResources: showResources.checked
     property alias cfg_sbxPath: sbxPath.text
     property alias cfg_terminalCommand: terminalCommand.text
+    property alias cfg_editorCommand: editorCommand.text
     // Sort and filter are chosen from the popup's header, not on this page.
     property string cfg_sortOrder
     property bool cfg_runningFirst
@@ -70,6 +71,45 @@ KCM.SimpleKCM {
             checked: choice.selected
             onClicked: page.cfg_panelStyle = choice.styleIndex
         }
+    }
+
+    // Code editors that can open a folder over SSH from the command line.
+    // Picking one fills in the command, which can then be edited.
+    readonly property var editorPresets: [
+        {
+            text: "VS Code",
+            command: "code --remote ssh-remote+{host} {path}"
+        },
+        {
+            text: "VSCodium",
+            command: "codium --remote ssh-remote+{host} {path}"
+        },
+        {
+            text: "Cursor",
+            command: "cursor --remote ssh-remote+{host} {path}"
+        },
+        {
+            text: "Windsurf",
+            command: "windsurf --remote ssh-remote+{host} {path}"
+        },
+        {
+            text: "Zed",
+            command: "zed ssh://{host}{path}"
+        },
+        {
+            text: i18n("Custom"),
+            command: ""
+        }
+    ]
+    // True once "Custom" is picked, so it stays selected even if the command
+    // still matches an editor in the list.
+    property bool customEditorChosen: false
+
+    // Selects the editor whose command matches the text field, or Custom.
+    function syncEditorChoice() {
+        const custom = editorPresets.length - 1;
+        const match = editorPresets.findIndex((preset, index) => index < custom && preset.command === editorCommand.text.trim());
+        editorChoice.currentIndex = customEditorChosen || match < 0 ? custom : match;
     }
 
     // The settings page's own colours, for the preview outlines.
@@ -244,6 +284,32 @@ KCM.SimpleKCM {
         }
         Hint {
             text: i18n("The Docker Sandboxes command-line tool. Leave as \"sbx\" unless the widget says it cannot find it; then give the full path that \"type -p sbx\" prints in a terminal.")
+        }
+        QQC2.ComboBox {
+            id: editorChoice
+            Kirigami.FormData.label: i18n("Code editor:")
+            textRole: "text"
+            model: page.editorPresets
+            Component.onCompleted: page.syncEditorChoice()
+            onActivated: index => {
+                page.customEditorChosen = index === page.editorPresets.length - 1;
+                if (page.customEditorChosen) {
+                    editorCommand.forceActiveFocus();
+                } else {
+                    editorCommand.text = page.editorPresets[index].command;
+                }
+            }
+        }
+        QQC2.TextField {
+            id: editorCommand
+            Kirigami.FormData.label: i18n("Code editor command:")
+            Layout.fillWidth: true
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 20
+            placeholderText: "code --remote ssh-remote+{host} {path}"
+            onTextChanged: page.syncEditorChoice()
+        }
+        Hint {
+            text: i18n("Used by the code editor button. Pick an editor to fill in its command, or choose Custom and type your own. {host} becomes the sandbox's SSH host (NAME.sbx), {name} its name and {path} its workspace folder. Editors that connect over SSH need \"sbx setup ssh\" run once.")
         }
         QQC2.TextField {
             id: terminalCommand

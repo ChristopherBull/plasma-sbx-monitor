@@ -23,9 +23,16 @@ PlasmoidItem {
     property var busy: ({})
     // Last failed action per sandbox name, shown under that sandbox.
     property var actionErrors: ({})
-    // Whether `sbx setup ssh` has been run and VS Code's `code` command is available.
+    // Whether `sbx setup ssh` has been run and the code editor's program is available.
     property bool sshReady: false
-    property bool codeAvailable: false
+    property bool editorAvailable: false
+    // The code editor command from the settings, with {host}, {name} and {path}
+    // standing for the sandbox's SSH host, its name and its workspace.
+    readonly property string editorCommand: Plasmoid.configuration.editorCommand.trim()
+    // The program the editor command runs, e.g. "code".
+    readonly property string editorProgram: (editorCommand.match(/^\S+/) || [""])[0]
+    // Only commands that connect over SSH need `sbx setup ssh`.
+    readonly property bool editorNeedsSsh: editorCommand.includes("{host}")
 
     // True when the sbx command itself could not be found or run.
     property bool sbxMissing: false
@@ -251,12 +258,18 @@ PlasmoidItem {
 
     // `sbx setup ssh` makes `ssh NAME.sbx` go through `sbx ssh proxy`.
     function checkEditorSupport() {
-        const command = pathPrefix + "ssh -G sbx-monitor-probe.sbx 2>/dev/null | grep -qiE '^proxycommand .*sbx.* ssh proxy' && echo ssh; " + "command -v code >/dev/null && echo code; true";
+        const editorCheck = editorProgram ? "command -v " + shellQuote(editorProgram) + " >/dev/null && echo editor; " : "";
+        const command = pathPrefix + "ssh -G sbx-monitor-probe.sbx 2>/dev/null | grep -qiE '^proxycommand .*sbx.* ssh proxy' && echo ssh; " + editorCheck + "true";
         runner.run(command, (exitCode, stdout) => {
             const found = stdout.split(/\s+/);
             sshReady = found.includes("ssh");
-            codeAvailable = found.includes("code");
+            editorAvailable = found.includes("editor");
         });
+    }
+    onEditorProgramChanged: {
+        if (detailsVisible) {
+            checkEditorSupport();
+        }
     }
 
     function setEntry(map, key, value) {
@@ -300,8 +313,17 @@ PlasmoidItem {
         runAction(sandbox, "removing", "rm --force", 60);
     }
 
+    // Runs the configured editor command, with each placeholder replaced by
+    // its shell-quoted value. Quoted pieces join up, so "ssh://{host}{path}"
+    // still makes one argument.
     function openInEditor(sandbox) {
-        const command = pathPrefix + "setsid -f code --remote " + shellQuote("ssh-remote+" + sandbox.name + ".sbx") + " " + shellQuote(sandbox.workspace || "/") + " >/dev/null 2>&1";
+        const values = {
+            host: sandbox.name + ".sbx",
+            name: sandbox.name,
+            path: sandbox.workspace || "/"
+        };
+        const editor = editorCommand.replace(/\{(host|name|path)\}/g, (match, key) => shellQuote(values[key]));
+        const command = pathPrefix + "setsid -f sh -c " + shellQuote(editor) + " >/dev/null 2>&1";
         runner.run(command, () => {});
     }
 

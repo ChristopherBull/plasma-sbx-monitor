@@ -14,6 +14,7 @@
   ],
   "words": [
     "chrisbull",
+    "codium",
     "gotchas",
     "journalctl",
     "Kirigami",
@@ -30,6 +31,8 @@
     "qmllint",
     "sbx",
     "sbxmonitor",
-    "venv"
+    "venv",
+    "VSCodium",
+    "Windsurf"
   ]
 }
