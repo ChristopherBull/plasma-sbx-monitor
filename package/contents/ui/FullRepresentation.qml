@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.plasmoid
@@ -107,15 +108,12 @@ PlasmaExtras.Representation {
                 text: i18n("Sort")
                 display: PlasmaComponents.AbstractButton.IconOnly
                 down: sortMenu.status === PlasmaExtras.Menu.Open
-                onClicked: {
-                    // Checkmarks are set here, not bound: the menu toggles them itself.
-                    for (const entry of [[sortRecent, "recent"], [sortName, "name"], [sortNewest, "newest"], [sortOldest, "oldest"]]) {
-                        entry[0].checked = full.sortOrder === entry[1];
-                    }
-                    sortRunningFirst.checked = full.runningFirst;
-                    sortMenu.openRelative();
-                }
+                onClicked: sortMenu.openRelative()
 
+                // Items in an exclusive group show as radio buttons.
+                PlasmaCore.ActionGroup {
+                    id: sortGroup
+                }
                 PlasmaExtras.Menu {
                     id: sortMenu
                     visualParent: sortButton
@@ -125,35 +123,47 @@ PlasmaExtras.Representation {
                         text: i18n("Sort by")
                     }
                     PlasmaExtras.MenuItem {
-                        id: sortRecent
-                        checkable: true
-                        text: i18n("Recently used")
-                        onClicked: full.setConfig("sortOrder", "recent")
+                        action: PlasmaCore.Action {
+                            text: i18n("Recently used")
+                            checkable: true
+                            checked: full.sortOrder === "recent"
+                            actionGroup: sortGroup
+                            onTriggered: full.setConfig("sortOrder", "recent")
+                        }
                     }
                     PlasmaExtras.MenuItem {
-                        id: sortName
-                        checkable: true
-                        text: i18n("Name (A–Z)")
-                        onClicked: full.setConfig("sortOrder", "name")
+                        action: PlasmaCore.Action {
+                            text: i18n("Name (A–Z)")
+                            checkable: true
+                            checked: full.sortOrder === "name"
+                            actionGroup: sortGroup
+                            onTriggered: full.setConfig("sortOrder", "name")
+                        }
                     }
                     PlasmaExtras.MenuItem {
-                        id: sortNewest
-                        checkable: true
-                        text: i18n("Newest first")
-                        onClicked: full.setConfig("sortOrder", "newest")
+                        action: PlasmaCore.Action {
+                            text: i18n("Newest first")
+                            checkable: true
+                            checked: full.sortOrder === "newest"
+                            actionGroup: sortGroup
+                            onTriggered: full.setConfig("sortOrder", "newest")
+                        }
                     }
                     PlasmaExtras.MenuItem {
-                        id: sortOldest
-                        checkable: true
-                        text: i18n("Oldest first")
-                        onClicked: full.setConfig("sortOrder", "oldest")
+                        action: PlasmaCore.Action {
+                            text: i18n("Oldest first")
+                            checkable: true
+                            checked: full.sortOrder === "oldest"
+                            actionGroup: sortGroup
+                            onTriggered: full.setConfig("sortOrder", "oldest")
+                        }
                     }
                     PlasmaExtras.MenuItem {
                         separator: true
                     }
                     PlasmaExtras.MenuItem {
-                        id: sortRunningFirst
                         checkable: true
+                        checked: full.runningFirst
                         text: i18n("Running sandboxes first")
                         onClicked: full.setConfig("runningFirst", !full.runningFirst)
                     }
@@ -169,12 +179,7 @@ PlasmaExtras.Representation {
                 // Shown pressed while a filter is on, with a dot like a notification badge.
                 checked: active
                 down: filterMenu.status === PlasmaExtras.Menu.Open
-                onClicked: {
-                    for (const entry of [[filterAll, "all"], [filterRunning, "running"], [filterStopped, "stopped"]]) {
-                        entry[0].checked = (active ? full.statusFilter : "all") === entry[1];
-                    }
-                    filterMenu.openRelative();
-                }
+                onClicked: filterMenu.openRelative()
 
                 Rectangle {
                     visible: filterButton.active
@@ -187,6 +192,9 @@ PlasmaExtras.Representation {
                     color: Kirigami.Theme.highlightColor
                 }
 
+                PlasmaCore.ActionGroup {
+                    id: filterGroup
+                }
                 PlasmaExtras.Menu {
                     id: filterMenu
                     visualParent: filterButton
@@ -196,22 +204,31 @@ PlasmaExtras.Representation {
                         text: i18n("Show")
                     }
                     PlasmaExtras.MenuItem {
-                        id: filterAll
-                        checkable: true
-                        text: i18n("All sandboxes (%1)", full.monitor.sandboxes.length)
-                        onClicked: full.setConfig("statusFilter", "all")
+                        action: PlasmaCore.Action {
+                            text: i18n("All sandboxes (%1)", full.monitor.sandboxes.length)
+                            checkable: true
+                            checked: full.statusFilter === "all"
+                            actionGroup: filterGroup
+                            onTriggered: full.setConfig("statusFilter", "all")
+                        }
                     }
                     PlasmaExtras.MenuItem {
-                        id: filterRunning
-                        checkable: true
-                        text: i18n("Running only (%1)", full.monitor.runningCount)
-                        onClicked: full.setConfig("statusFilter", "running")
+                        action: PlasmaCore.Action {
+                            text: i18n("Running only (%1)", full.monitor.runningCount)
+                            checkable: true
+                            checked: full.statusFilter === "running"
+                            actionGroup: filterGroup
+                            onTriggered: full.setConfig("statusFilter", "running")
+                        }
                     }
                     PlasmaExtras.MenuItem {
-                        id: filterStopped
-                        checkable: true
-                        text: i18n("Stopped only (%1)", full.stoppedCount)
-                        onClicked: full.setConfig("statusFilter", "stopped")
+                        action: PlasmaCore.Action {
+                            text: i18n("Stopped only (%1)", full.stoppedCount)
+                            checkable: true
+                            checked: full.statusFilter === "stopped"
+                            actionGroup: filterGroup
+                            onTriggered: full.setConfig("statusFilter", "stopped")
+                        }
                     }
                 }
             }
