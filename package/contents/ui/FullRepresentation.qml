@@ -16,8 +16,8 @@ PlasmaExtras.Representation {
     // Plasma saves the popup size on every close and restores it, ignoring the preferred
     // height from then on. Pinning minimum and maximum height to the content makes the
     // popup follow the list anyway. Width stays user-resizable.
-    Layout.minimumHeight: contentFitHeight
-    Layout.maximumHeight: contentFitHeight
+    Layout.minimumHeight: pinnedMinHeight
+    Layout.maximumHeight: pinnedMaxHeight
     Layout.preferredWidth: Kirigami.Units.gridUnit * 22
     Layout.preferredHeight: contentFitHeight
     Layout.maximumWidth: Kirigami.Units.gridUnit * 40
@@ -30,9 +30,28 @@ PlasmaExtras.Representation {
         const body = list.count > 0 ? list.contentHeight + list.topMargin + list.bottomMargin : Kirigami.Units.gridUnit * 12;
         return Math.max(Kirigami.Units.gridUnit * 8, Math.min(Kirigami.Units.gridUnit * 30, head + body));
     }
+    // The popup passes each limit to the compositor as soon as it changes. If the minimum
+    // ever overtakes the maximum, even briefly, the window can keep its old height and the
+    // list gets a scrollbar. So raise the maximum first when growing, and lower the minimum
+    // first when shrinking. Growing happens, for example, when the panel floats and the
+    // header gains the popup's top margin.
+    property int pinnedMinHeight: 0
+    property int pinnedMaxHeight: 0
+    function pinHeight() {
+        const h = contentFitHeight;
+        if (h > pinnedMaxHeight) {
+            pinnedMaxHeight = h;
+            pinnedMinHeight = h;
+        } else {
+            pinnedMinHeight = h;
+            pinnedMaxHeight = h;
+        }
+    }
+    onContentFitHeightChanged: pinHeight()
     collapseMarginsHint: true
 
     Component.onCompleted: {
+        pinHeight();
         reorder();
         monitor.detailsVisible = visible;
     }
