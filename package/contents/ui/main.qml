@@ -551,9 +551,9 @@ PlasmoidItem {
         });
     }
 
-    // An alias that reaches this sandbox through its computer: either a
-    // ProxyCommand that runs `sbx ssh proxy NAME.sbx` over ssh to that computer,
-    // or a ProxyJump to that computer with HostName NAME.sbx.
+    // An alias that reaches this sandbox through its computer: a ProxyCommand that
+    // runs `sbx ssh proxy NAME.sbx` over ssh to that computer. (A ProxyJump can't:
+    // sandboxes have no network SSH port, only the sbx daemon's local socket.)
     function sandboxSshHost(sandbox) {
         const remote = sandbox.host.replace(/^.*@/, "");
         const target = sandbox.name + ".sbx";
@@ -563,11 +563,7 @@ PlasmoidItem {
         const isRemote = name => name === remote || address(name) === address(remote);
         const found = sshAliases.find(entry => {
             const proxy = words(entry.proxycommand);
-            if (proxy.includes("proxy") && proxy.includes(target) && proxy.some(isRemote)) {
-                return true;
-            }
-            const jumps = String(entry.proxyjump || "").split(",").map(jump => jump.replace(/^.*@/, "").replace(/:\d+$/, ""));
-            return jumps.some(isRemote) && entry.hostname === target;
+            return proxy.includes("proxy") && proxy.includes(target) && proxy.some(isRemote);
         });
         return found ? found.alias : "";
     }
