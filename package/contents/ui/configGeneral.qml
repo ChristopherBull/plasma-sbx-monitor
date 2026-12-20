@@ -156,45 +156,64 @@ KCM.SimpleKCM {
         return a === b || address(a) === address(b);
     }
 
-    // One line under a host: what its test found and how its sandboxes are reached.
+    // How the code editor reaches one sandbox through an SSH config entry.
+    function entryRoute(entry, host) {
+        return entry.kind === "proxy" ? i18n("SSH host %1, whose ProxyCommand runs \"sbx ssh proxy %2\" on %3 over SSH", entry.alias, entry.target, host) : i18n("SSH host %1, which jumps through %3 to %2", entry.alias, entry.target, host);
+    }
+
+    // One line under a host: what its test found, how sandboxes on it are reached,
+    // and its part in other hosts' routes.
     function hostSummary(host) {
         const check = hostChecks[host] || {};
+        const notes = hostNotes[host] || {};
         const entries = sandboxEntries.filter(entry => sameComputer(entry.via, host));
         const parts = [];
         if (check.state === "checking") {
             parts.push(i18n("Checking…"));
         } else if (check.state === "ok") {
             parts.push(i18np("Connected, %1 sandbox", "Connected, %1 sandboxes", check.names.length));
+        } else if (check.missing && (notes.jumpFor || []).length > 0) {
+            parts.push(i18n("No sbx here: it's a jump host, so leave it unticked unless it runs sandboxes"));
         } else if (check.state === "error") {
             parts.push(check.text);
         }
-        if (entries.length > 0) {
-            parts.push(i18np("%1 sandbox SSH entry", "%1 sandbox SSH entries", entries.length));
+        if (entries.length === 1) {
+            parts.push(entries[0].kind === "proxy" ? i18n("%1 reaches a sandbox via sbx's SSH proxy", entries[0].alias) : i18n("%1 jumps through it to a sandbox", entries[0].alias));
+        } else if (entries.length > 1) {
+            parts.push(i18n("%1 SSH hosts reach its sandboxes", entries.length));
         }
-        if (hostNotes[host]) {
-            parts.push(hostNotes[host]);
+        if (notes.via) {
+            parts.push(i18n("Reached through %1", notes.via));
+        }
+        if ((notes.jumpFor || []).length > 0) {
+            parts.push(i18n("Jump host for %1", notes.jumpFor.join(", ")));
         }
         return parts.join(" · ");
     }
 
-    // The full story, one line each: every sandbox found, and how the code editor
-    // reaches it; entries that point to sandboxes not found; and any error in full.
+    // The full story, one line each: how the widget connects, every sandbox found
+    // and how the code editor reaches it, entries for sandboxes that aren't there,
+    // and any error in full.
     function hostDetails(host) {
         const check = hostChecks[host] || {};
+        const notes = hostNotes[host] || {};
         const entries = sandboxEntries.filter(entry => sameComputer(entry.via, host));
         const lines = [];
         if (check.state === "error") {
             lines.push(check.text);
         }
+        if (check.state === "ok" || entries.length > 0) {
+            lines.push(notes.via ? i18n("Listing and terminal: ssh %1 through %2, then sbx on %1", host, notes.via) : i18n("Listing and terminal: ssh %1, then sbx on %1", host));
+        }
         for (const name of check.names || []) {
             const entry = entries.find(e => e.target === name + ".sbx");
-            lines.push(entry ? i18n("%1: the code editor opens it through %2", name, entry.alias) : i18n("%1: no SSH entry, so the code editor opens its folder on %2", name, host));
+            lines.push(entry ? i18n("%1: the code editor connects to it as %2", name, entryRoute(entry, host)) : i18n("%1: no SSH host reaches it, so the code editor opens its workspace folder on %2", name, host));
         }
         for (const entry of entries) {
             if (check.state !== "ok") {
-                lines.push(i18n("%1 reaches %2", entry.alias, entry.target));
+                lines.push(entryRoute(entry, host));
             } else if (!check.names.some(name => entry.target === name + ".sbx")) {
-                lines.push(i18n("%1 reaches %2, which is not on %3", entry.alias, entry.target, host));
+                lines.push(i18n("%1 points to %2, which is not on %3", entry.alias, entry.target, host));
             }
         }
         return lines;
@@ -208,12 +227,13 @@ KCM.SimpleKCM {
         findHosts(false);
     }
 
-    function setCheck(host, state, text, names) {
+    function setCheck(host, state, text, names, missing) {
         const copy = Object.assign({}, hostChecks);
         copy[host] = {
             state: state,
             text: text,
-            names: names || []
+            names: names || [],
+            missing: !!missing
         };
         hostChecks = copy;
     }
@@ -253,7 +273,7 @@ KCM.SimpleKCM {
             } else if (code === 124) {
                 page.setCheck(host, "error", i18n("Timed out"));
             } else if (code === 126 || code === 127) {
-                page.setCheck(host, "error", i18n("sbx not found there"));
+                page.setCheck(host, "error", i18n("sbx not found there"), [], true);
             } else {
                 page.setCheck(host, "error", lastError || i18n("Failed (exit code %1)", code));
             }
@@ -309,20 +329,25 @@ KCM.SimpleKCM {
             page.sandboxEntries = all.filter(entry => sandboxVia(entry)).map(entry => ({
                         alias: entry.alias,
                         via: sandboxVia(entry),
-                        target: words(entry.proxycommand).find(word => /\.sbx$/.test(word)) || entry.hostname
+                        target: words(entry.proxycommand).find(word => /\.sbx$/.test(word)) || entry.hostname,
+                        kind: words(entry.proxycommand).includes("proxy") ? "proxy" : "jump"
                     }));
+            // Per computer: what it is reached through, and which computers jump through it.
             const notes = {};
             for (const entry of computers) {
-                if (jumps(entry).length > 0 || entry.proxycommand) {
-                    notes[entry.alias] = jumps(entry).length > 0 ? i18n("Through %1", jumps(entry).join(", ")) : i18n("Through a proxy command");
-                }
+                notes[entry.alias] = {
+                    via: jumps(entry).length > 0 ? jumps(entry).join(", ") : entry.proxycommand ? i18n("a proxy command") : "",
+                    jumpFor: computers.filter(other => jumps(other).includes(entry.alias)).map(other => other.alias)
+                };
             }
             page.hostNotes = notes;
             if (!hostFinder.show) {
                 return;
             }
-            // Computers that sandbox entries go through first, as the likeliest to run sandboxes.
-            page.foundHosts = computers.map(entry => entry.alias).sort((a, b) => (sandboxes[a] ? 0 : 1) - (sandboxes[b] ? 0 : 1) || a.localeCompare(b));
+            // Computers that sandbox entries go through first, as the likeliest to run
+            // sandboxes, and jump hosts last.
+            const rank = alias => sandboxes[alias] ? 0 : notes[alias].jumpFor.length > 0 ? 2 : 1;
+            page.foundHosts = computers.map(entry => entry.alias).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
         }
     }
 
