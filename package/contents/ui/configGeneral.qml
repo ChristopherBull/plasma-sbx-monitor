@@ -135,24 +135,83 @@ KCM.SimpleKCM {
     // Lists every plain Host alias in ~/.ssh/config and the files it includes,
     // with what `ssh -G` says it resolves to. That only reads the config: nothing
     // is connected to, and known_hosts is not read.
-    function findHosts() {
+    function findHosts(show) {
+        hostFinder.show = hostFinder.show || show;
         const script = 'cd "$HOME/.ssh" 2>/dev/null || exit 0; set -- config; ' + 'for p in $(awk \'tolower($1)=="include"{for(i=2;i<=NF;i++)print $i}\' config 2>/dev/null); do ' + 'p=${p#\\"}; p=${p%\\"}; case $p in "~/"*) p="$HOME/${p#??}";; esac; ' + 'for f in $p; do [ -f "$f" ] && set -- "$@" "$f"; done; done; ' + 'for a in $(awk \'tolower($1)=="host"{for(i=2;i<=NF;i++)print $i}\' "$@" 2>/dev/null | grep -E \'^[A-Za-z0-9_][A-Za-z0-9._@:-]*$\' | sort -u); do ' + 'ssh -G -- "$a" 2>/dev/null | awk -v a="$a" \'{k=tolower($1)} k=="hostname"||k=="proxyjump"||k=="proxycommand"{$1=""; print a "\\t" k "\\t" substr($0,2)}\'; done';
         hostFinder.connectSource("sh -c " + "'" + script.replace(/'/g, "'\\''") + "'");
     }
 
-    // Notes shown beside found hosts, by name, such as which sandbox entries
-    // reach sandboxes through that computer.
+    // Notes on found hosts, by name, such as what a host goes through.
     property var hostNotes: ({})
+    // SSH config entries that reach a sandbox: [{ alias, via, target }], where via is
+    // the computer they go through and target the sandbox's NAME.sbx.
+    property var sandboxEntries: []
+    // Hosts whose details are expanded.
+    property var expandedHosts: []
+
+    function sameComputer(a, b) {
+        const address = name => (hostFinder.hostnames[name] || name).replace(/^.*@/, "");
+        return a === b || address(a) === address(b);
+    }
+
+    // One line under a host: what its test found and how its sandboxes are reached.
+    function hostSummary(host) {
+        const check = hostChecks[host] || {};
+        const entries = sandboxEntries.filter(entry => sameComputer(entry.via, host));
+        const parts = [];
+        if (check.state === "checking") {
+            parts.push(i18n("Checking…"));
+        } else if (check.state === "ok") {
+            parts.push(i18np("Connected, %1 sandbox", "Connected, %1 sandboxes", check.names.length));
+        } else if (check.state === "error") {
+            parts.push(check.text);
+        }
+        if (entries.length > 0) {
+            parts.push(i18np("%1 sandbox SSH entry", "%1 sandbox SSH entries", entries.length));
+        }
+        if (hostNotes[host]) {
+            parts.push(hostNotes[host]);
+        }
+        return parts.join(" · ");
+    }
+
+    // The full story, one line each: every sandbox found, and how the code editor
+    // reaches it; entries that point to sandboxes not found; and any error in full.
+    function hostDetails(host) {
+        const check = hostChecks[host] || {};
+        const entries = sandboxEntries.filter(entry => sameComputer(entry.via, host));
+        const lines = [];
+        if (check.state === "error") {
+            lines.push(check.text);
+        }
+        for (const name of check.names || []) {
+            const entry = entries.find(e => e.target === name + ".sbx");
+            lines.push(entry ? i18n("%1: the code editor opens it through %2", name, entry.alias) : i18n("%1: no SSH entry, so the code editor opens its folder on %2", name, host));
+        }
+        for (const entry of entries) {
+            if (check.state !== "ok") {
+                lines.push(i18n("%1 reaches %2", entry.alias, entry.target));
+            } else if (!check.names.some(name => entry.target === name + ".sbx")) {
+                lines.push(i18n("%1 reaches %2, which is not on %3", entry.alias, entry.target, host));
+            }
+        }
+        return lines;
+    }
 
     // Test results per host: { state: "checking" | "ok" | "error", text }.
     property var hostChecks: ({})
-    Component.onCompleted: cfg_remoteHosts.forEach(checkHost)
+    Component.onCompleted: {
+        cfg_remoteHosts.forEach(host => checkHost(host));
+        // Reads the SSH config only, to explain how each host's sandboxes are reached.
+        findHosts(false);
+    }
 
-    function setCheck(host, state, text) {
+    function setCheck(host, state, text, names) {
         const copy = Object.assign({}, hostChecks);
         copy[host] = {
             state: state,
-            text: text
+            text: text,
+            names: names || []
         };
         hostChecks = copy;
     }
@@ -160,7 +219,7 @@ KCM.SimpleKCM {
     // Runs the same listing the widget runs, so a tick means the widget will work.
     function checkHost(host) {
         if (!/^[A-Za-z0-9_][A-Za-z0-9._@:-]*$/.test(host)) {
-            setCheck(host, "error", i18n("Not a valid SSH host name"));
+            setCheck(host, "error", i18n("Not a valid SSH host name"), []);
             return;
         }
         const quote = text => "'" + String(text).replace(/'/g, "'\\''") + "'";
@@ -188,7 +247,7 @@ KCM.SimpleKCM {
                 list = JSON.parse(String(data["stdout"] || "").trim() || "[]");
             } catch (e) {}
             if (code === 0 && Array.isArray(list)) {
-                page.setCheck(host, "ok", i18np("Connected: %1 sandbox", "Connected: %1 sandboxes", list.length));
+                page.setCheck(host, "ok", "", list.filter(s => s && s.name).map(s => String(s.name)));
             } else if (code === 124) {
                 page.setCheck(host, "error", i18n("Timed out"));
             } else if (code === 126 || code === 127) {
@@ -202,6 +261,9 @@ KCM.SimpleKCM {
     Plasma5Support.DataSource {
         id: hostFinder
         engine: "executable"
+        // Whether to offer the hosts found, or only learn their details.
+        property bool show: false
+        property var hostnames: ({})
         onNewData: (source, data) => {
             disconnectSource(source);
             const entries = {};
@@ -237,17 +299,28 @@ KCM.SimpleKCM {
                     computers.push(entry);
                 }
             }
+            const names = {};
+            for (const entry of all) {
+                names[entry.alias] = entry.hostname || entry.alias;
+            }
+            hostFinder.hostnames = names;
+            page.sandboxEntries = all.filter(entry => sandboxVia(entry)).map(entry => ({
+                        alias: entry.alias,
+                        via: sandboxVia(entry),
+                        target: words(entry.proxycommand).find(word => /\.sbx$/.test(word)) || entry.hostname
+                    }));
             const notes = {};
             for (const entry of computers) {
-                if (sandboxes[entry.alias]) {
-                    notes[entry.alias] = i18np("Sandbox entry %2 goes through it", "Sandbox entries %2 go through it", sandboxes[entry.alias].length, sandboxes[entry.alias].join(", "));
-                } else if (jumps(entry).length > 0 || entry.proxycommand) {
+                if (jumps(entry).length > 0 || entry.proxycommand) {
                     notes[entry.alias] = jumps(entry).length > 0 ? i18n("Through %1", jumps(entry).join(", ")) : i18n("Through a proxy command");
                 }
             }
             page.hostNotes = notes;
+            if (!hostFinder.show) {
+                return;
+            }
             // Computers that sandbox entries go through first, as the likeliest to run sandboxes.
-            page.foundHosts = computers.map(entry => entry.alias).sort((a, b) => (notes[a] && sandboxes[a] ? 0 : 1) - (notes[b] && sandboxes[b] ? 0 : 1) || a.localeCompare(b));
+            page.foundHosts = computers.map(entry => entry.alias).sort((a, b) => (sandboxes[a] ? 0 : 1) - (sandboxes[b] ? 0 : 1) || a.localeCompare(b));
         }
     }
 
@@ -431,74 +504,96 @@ KCM.SimpleKCM {
 
             Repeater {
                 model: page.offeredHosts
-                delegate: RowLayout {
+                // The host with its tick box and test result, then a one-line summary
+                // and, on request, the details behind it.
+                delegate: ColumnLayout {
                     id: hostRow
                     required property string modelData
                     readonly property bool added: page.cfg_addedHosts.includes(modelData)
                     readonly property var check: page.hostChecks[modelData] || ({})
-                    QQC2.CheckBox {
-                        Layout.fillWidth: true
-                        text: hostRow.modelData
-                        checked: page.cfg_remoteHosts.includes(hostRow.modelData)
-                        onToggled: {
-                            page.cfg_remoteHosts = checked ? page.cfg_remoteHosts.concat([hostRow.modelData]) : page.cfg_remoteHosts.filter(h => h !== hostRow.modelData);
-                            if (checked) {
-                                page.checkHost(hostRow.modelData);
+                    readonly property string summary: page.hostSummary(modelData)
+                    readonly property var details: page.hostDetails(modelData)
+                    readonly property bool expanded: page.expandedHosts.includes(modelData)
+                    Layout.fillWidth: true
+                    spacing: 0
+
+                    RowLayout {
+                        QQC2.CheckBox {
+                            Layout.fillWidth: true
+                            text: hostRow.modelData
+                            checked: page.cfg_remoteHosts.includes(hostRow.modelData)
+                            onToggled: {
+                                page.cfg_remoteHosts = checked ? page.cfg_remoteHosts.concat([hostRow.modelData]) : page.cfg_remoteHosts.filter(h => h !== hostRow.modelData);
+                                if (checked) {
+                                    page.checkHost(hostRow.modelData);
+                                }
+                            }
+                        }
+                        // Spinner while connecting, then a tick or a warning.
+                        Item {
+                            implicitWidth: Kirigami.Units.iconSizes.small
+                            implicitHeight: Kirigami.Units.iconSizes.small
+                            QQC2.BusyIndicator {
+                                anchors.fill: parent
+                                padding: 0
+                                visible: hostRow.check.state === "checking"
+                                running: visible
+                            }
+                            Kirigami.Icon {
+                                anchors.fill: parent
+                                visible: hostRow.check.state === "ok" || hostRow.check.state === "error"
+                                source: hostRow.check.state === "ok" ? "dialog-ok-apply" : "dialog-warning"
+                                color: hostRow.check.state === "ok" ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.negativeTextColor
+                                isMask: true
+                            }
+                        }
+                        QQC2.ToolButton {
+                            visible: hostRow.added
+                            icon.name: "list-remove"
+                            text: i18n("Remove %1 from the list", hostRow.modelData)
+                            display: QQC2.AbstractButton.IconOnly
+                            QQC2.ToolTip.text: text
+                            QQC2.ToolTip.visible: hovered
+                            onClicked: {
+                                page.cfg_addedHosts = page.cfg_addedHosts.filter(h => h !== hostRow.modelData);
+                                page.cfg_remoteHosts = page.cfg_remoteHosts.filter(h => h !== hostRow.modelData);
                             }
                         }
                     }
-                    QQC2.Label {
-                        Layout.maximumWidth: Kirigami.Units.gridUnit * 12
-                        visible: text !== ""
-                        text: page.hostNotes[hostRow.modelData] || ""
-                        textFormat: Text.PlainText
-                        font: Kirigami.Theme.smallFont
-                        opacity: 0.7
-                        elide: Text.ElideRight
-                    }
-                    // Result of the last test: a spinner while connecting, then a tick
-                    // or a warning, with the details in its tooltip.
-                    Item {
-                        implicitWidth: Kirigami.Units.iconSizes.small
-                        implicitHeight: Kirigami.Units.iconSizes.small
-                        QQC2.BusyIndicator {
-                            anchors.fill: parent
-                            padding: 0
-                            visible: hostRow.check.state === "checking"
-                            running: visible
+                    RowLayout {
+                        // Lined up with the host name, past the tick box.
+                        Layout.leftMargin: Kirigami.Units.iconSizes.small + Kirigami.Units.largeSpacing
+                        visible: hostRow.summary !== ""
+                        QQC2.Label {
+                            Layout.fillWidth: true
+                            text: hostRow.summary
+                            textFormat: Text.PlainText
+                            font: Kirigami.Theme.smallFont
+                            color: hostRow.check.state === "error" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+                            opacity: hostRow.check.state === "error" ? 1 : 0.7
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
                         }
-                        Kirigami.Icon {
-                            anchors.fill: parent
-                            visible: hostRow.check.state === "ok" || hostRow.check.state === "error"
-                            source: hostRow.check.state === "ok" ? "dialog-ok-apply" : "dialog-warning"
-                            color: hostRow.check.state === "ok" ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.negativeTextColor
-                            isMask: true
-                            HoverHandler {
-                                id: checkHover
-                            }
-                            QQC2.ToolTip.text: hostRow.check.text || ""
-                            QQC2.ToolTip.visible: checkHover.hovered && !!hostRow.check.text
+                        QQC2.ToolButton {
+                            visible: hostRow.details.length > 0
+                            text: hostRow.expanded ? i18n("Hide details") : i18n("Details")
+                            font: Kirigami.Theme.smallFont
+                            flat: true
+                            onClicked: page.expandedHosts = hostRow.expanded ? page.expandedHosts.filter(h => h !== hostRow.modelData) : page.expandedHosts.concat([hostRow.modelData])
                         }
                     }
-                    QQC2.Label {
-                        Layout.maximumWidth: Kirigami.Units.gridUnit * 10
-                        visible: hostRow.check.state === "error"
-                        text: hostRow.check.text || ""
-                        textFormat: Text.PlainText
-                        font: Kirigami.Theme.smallFont
-                        color: Kirigami.Theme.negativeTextColor
-                        elide: Text.ElideRight
-                    }
-                    QQC2.ToolButton {
-                        visible: hostRow.added
-                        icon.name: "list-remove"
-                        text: i18n("Remove %1 from the list", hostRow.modelData)
-                        display: QQC2.AbstractButton.IconOnly
-                        QQC2.ToolTip.text: text
-                        QQC2.ToolTip.visible: hovered
-                        onClicked: {
-                            page.cfg_addedHosts = page.cfg_addedHosts.filter(h => h !== hostRow.modelData);
-                            page.cfg_remoteHosts = page.cfg_remoteHosts.filter(h => h !== hostRow.modelData);
+                    Repeater {
+                        model: hostRow.expanded ? hostRow.details : []
+                        delegate: QQC2.Label {
+                            required property string modelData
+                            Layout.fillWidth: true
+                            Layout.leftMargin: Kirigami.Units.iconSizes.small + Kirigami.Units.largeSpacing * 2
+                            text: "• " + modelData
+                            textFormat: Text.PlainText
+                            font: Kirigami.Theme.smallFont
+                            opacity: 0.85
+                            wrapMode: Text.Wrap
                         }
                     }
                 }
@@ -534,7 +629,7 @@ KCM.SimpleKCM {
             QQC2.Button {
                 icon.name: "edit-find"
                 text: page.foundHosts === null ? i18n("Find hosts in ~/.ssh/config") : i18np("Found %1 host in ~/.ssh/config", "Found %1 hosts in ~/.ssh/config", page.foundHosts.length)
-                onClicked: page.findHosts()
+                onClicked: page.findHosts(true)
             }
         }
         Hint {
