@@ -367,7 +367,6 @@ PlasmaExtras.Representation {
                 readonly property string actionError: full.monitor.actionErrors[modelData.key] || ""
                 // On another computer: listed only, for now.
                 readonly property bool isRemote: modelData.host !== ""
-                readonly property string remoteTip: i18n("Not available yet for sandboxes on other computers")
                 property bool confirmingRemove: false
 
                 width: ListView.view.width
@@ -517,7 +516,6 @@ PlasmaExtras.Representation {
                             running: item.isRunning
                             stopped: item.isStopped
                             busy: item.busyState !== ""
-                            remote: item.isRemote
                         }
                         Item {
                             Layout.fillWidth: true
@@ -550,8 +548,8 @@ PlasmaExtras.Representation {
                                 visualParent: moreButton
                                 PlasmaExtras.MenuItem {
                                     icon: "edit-delete"
-                                    text: item.isRemote ? i18n("Remove… (not available yet on other computers)") : item.isRunning ? i18n("Remove… (stop it first)") : i18n("Remove…")
-                                    enabled: !item.isRemote && item.isStopped && !item.busyState
+                                    text: item.isRunning ? i18n("Remove… (stop it first)") : i18n("Remove…")
+                                    enabled: item.isStopped && !item.busyState
                                     onClicked: item.confirmingRemove = true
                                 }
                             }
@@ -564,7 +562,7 @@ PlasmaExtras.Representation {
 
                         PlasmaComponents.Label {
                             Layout.fillWidth: true
-                            text: i18n("Remove this sandbox? Your workspace files stay.")
+                            text: item.isRemote ? i18n("Remove %1 from %2? Its workspace files stay.", item.modelData.name, item.modelData.host) : i18n("Remove this sandbox? Your workspace files stay.")
                             textFormat: Text.PlainText
                             font: Kirigami.Theme.smallFont
                             wrapMode: Text.Wrap
@@ -927,7 +925,6 @@ PlasmaExtras.Representation {
         property bool running
         property bool stopped
         property bool busy
-        property bool remote: false
         readonly property int segmentWidth: Kirigami.Units.iconSizes.small + Kirigami.Units.largeSpacing * 2
         readonly property color ink: Kirigami.Theme.textColor
 
@@ -942,8 +939,8 @@ PlasmaExtras.Representation {
                 iconName: "media-playback-start"
                 current: lifecycle.running
                 currentColor: Kirigami.Theme.positiveTextColor
-                available: lifecycle.stopped && !lifecycle.busy && !lifecycle.remote
-                tip: lifecycle.running ? i18n("%1 is running", lifecycle.sandbox.name) : lifecycle.remote ? i18n("%1 is stopped. Starting sandboxes on other computers is not available yet.", lifecycle.sandbox.name) : available ? i18n("Start %1", lifecycle.sandbox.name) : ""
+                available: lifecycle.stopped && !lifecycle.busy
+                tip: lifecycle.running ? i18n("%1 is running", lifecycle.sandbox.name) : available ? i18n("Start %1", lifecycle.sandbox.name) : ""
                 onTriggered: full.monitor.startSandbox(lifecycle.sandbox)
             }
             LifecycleSegment {
@@ -953,8 +950,8 @@ PlasmaExtras.Representation {
                 // Stopped reads as "pressed in": a darker, sunken fill (the same black
                 // shade as the panel strip), so it doesn't look like a raised button.
                 currentColor: Qt.rgba(0, 0, 0, 1)
-                available: lifecycle.running && !lifecycle.busy && !lifecycle.remote
-                tip: lifecycle.stopped ? i18n("%1 is stopped", lifecycle.sandbox.name) : lifecycle.remote ? i18n("%1 is running. Stopping sandboxes on other computers is not available yet.", lifecycle.sandbox.name) : available ? i18n("Stop %1", lifecycle.sandbox.name) : ""
+                available: lifecycle.running && !lifecycle.busy
+                tip: lifecycle.stopped ? i18n("%1 is stopped", lifecycle.sandbox.name) : available ? i18n("Stop %1", lifecycle.sandbox.name) : ""
                 onTriggered: full.monitor.stopSandbox(lifecycle.sandbox)
             }
         }
