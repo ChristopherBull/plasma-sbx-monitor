@@ -62,21 +62,21 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 
 ## Settings
 
-| Section | Setting | Default | Notes |
+| Page | Setting | Default | Notes |
 | --- | --- | --- | --- |
-| Panel appearance | Panel shows | Icon with running count | Or a text strip, `SBX n`. Vertical panels always use the icon |
-| Panel appearance | Icon | Whale in a sandbox | Or Whale with a pulse, or the Docker folder from your icon theme (monochrome only) |
-| Panel appearance | Icon colours | Full colour, light or dark to suit the panel | Or full colour light, full colour dark, your colour scheme's colours, or monochrome in the panel's text colour |
-| Panel appearance | Count colour | Off | Text strip only. Off uses the colour scheme's "positive" colour |
-| Panel appearance | Strip counts | All computers together | With SSH hosts set up: or this computer plus other computers together (`SBX 1 SSH 2`), each computer (`SBX 1 cave-server 2`), or only the computers you tick |
-| Panel appearance | When idle | Off | Hides the widget when no sandboxes are running. It reappears in panel edit mode |
-| Sandbox information | Refresh every | 30 seconds | Minimum 5. Opening the popup also checks, unless the last check was in the past 10 seconds |
-| Sandbox information | CPU and memory | On | See below |
-| Computers | This computer | On | Show sandboxes on this computer |
-| Computers | Other computers | None | SSH hosts to check. Add them by hand, or find them in `~/.ssh/config`; only ticked hosts are checked |
-| Computers | Check other computers every | 60 seconds | Minimum 10 |
-| Computers | sbx on other computers | `sbx` | Use a full path if a host cannot find it |
-| Computers | Connections | Keep open | Reuses one SSH connection per host between checks |
+| Appearance | Panel shows | Icon with running count | Or a text strip, `SBX n`. Vertical panels always use the icon |
+| Appearance | Icon | Whale in a sandbox | Or Whale with a pulse, or the Docker folder from your icon theme (monochrome only) |
+| Appearance | Icon colours | Full colour, light or dark to suit the panel | Or full colour light, full colour dark, your colour scheme's colours, or monochrome in the panel's text colour |
+| Appearance | Count colour | Off | Text strip only. Off uses the colour scheme's "positive" colour |
+| Appearance | Strip counts | All computers together | With SSH hosts set up: or this computer plus other computers together (`SBX 1 SSH 2`), each computer (`SBX 1 cave-server 2`), or only the computers you tick |
+| Appearance | When idle | Off | Hides the widget when no sandboxes are running. It reappears in panel edit mode |
+| Sandboxes | This computer | On | Show sandboxes on this computer |
+| Sandboxes | Refresh every | 30 seconds | Minimum 5. Opening the popup also checks, unless the last check was in the past 10 seconds |
+| Sandboxes | CPU and memory | On | See below |
+| Other computers | SSH hosts | None | SSH hosts to check. Add them by hand, or find them in `~/.ssh/config`; only ticked hosts are checked |
+| Other computers | Check every | 60 seconds | Minimum 10 |
+| Other computers | sbx program | `sbx` | Use a full path if a host cannot find it |
+| Other computers | Connections | Keep open | Reuses one SSH connection per host between checks |
 | Programs | sbx program | `sbx` | Use a full path if Plasma cannot find it |
 | Programs | Code editor | VS Code | Or VSCodium, Cursor, Windsurf, Zed, or Custom. Picking one fills in the command below |
 | Programs | Code editor command | `code --remote ssh-remote+{host} {path}` | `{host}` becomes `NAME.sbx`, `{name}` the sandbox name and `{path}` its workspace |
@@ -105,7 +105,7 @@ sbx setup ssh
 The widget can list sandboxes on other machines, such as an always-on dev server, by running `sbx ls --json` there over SSH. Nothing needs installing on the other machine and no ports need opening.
 
 1. Make sure `ssh HOST` logs you in without any prompt: a key loaded in your SSH agent (or one without a passphrase), and the host's key already in `~/.ssh/known_hosts`. The widget never answers prompts; it reports the host as unreachable instead.
-2. In the widget's settings, under **Computers**, add the host (the name you use with `ssh`, including aliases from `~/.ssh/config`), or press **Find hosts in ~/.ssh/config** and tick the ones to check.
+2. In the widget's settings, on the **Other computers** page, add the host (the name you use with `ssh`, including aliases from `~/.ssh/config`), or press **Find hosts in ~/.ssh/config** and tick the ones to check.
 
 **Terminal** opens a shell in a sandbox on another computer through `ssh -t`. **Open in code editor** opens the sandbox in your editor through an SSH host from your `~/.ssh/config` that reaches it: one whose ProxyCommand runs `sbx ssh proxy NAME.sbx` over SSH on that computer. (ProxyJump can't reach a sandbox: sandboxes have no SSH port, only the sbx daemon's local socket.) Without one, it opens the workspace folder on that computer instead. The terminal button by each computer's heading opens an SSH session on that computer. Start, stop and remove run the same `sbx` commands on that computer over SSH. Ports on other computers can't be opened from the widget yet.
 

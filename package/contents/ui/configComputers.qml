@@ -1,38 +1,11 @@
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
-import org.kde.kcmutils as KCM
 import org.kde.kirigami as Kirigami
-import org.kde.kquickcontrols as KQuickControls
-import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasma5support as Plasma5Support
 
-KCM.SimpleKCM {
+ConfigPage {
     id: page
-
-    property int cfg_panelStyle
-    property string cfg_iconDesign
-    property string cfg_iconColours
-    property alias cfg_stripCustomColor: stripCustomColor.checked
-    property alias cfg_stripColor: stripColor.color
-    property alias cfg_hideWhenIdle: hideWhenIdle.checked
-    property string cfg_stripCounts
-    property var cfg_stripHosts: []
-    property alias cfg_pollSeconds: pollSeconds.value
-    property alias cfg_remotePollSeconds: remotePollSeconds.value
-    property alias cfg_showResources: showResources.checked
-    property alias cfg_sbxPath: sbxPath.text
-    property alias cfg_terminalCommand: terminalCommand.text
-    property alias cfg_editorCommand: editorCommand.text
-    property alias cfg_showLocal: showLocal.checked
-    property var cfg_remoteHosts: []
-    property var cfg_addedHosts: []
-    property alias cfg_remoteSbxPath: remoteSbxPath.text
-    property alias cfg_reuseSshConnections: reuseSsh.checked
-    // Sort and filter are chosen from the popup's header, not on this page.
-    property string cfg_sortOrder
-    property bool cfg_runningFirst
-    property string cfg_statusFilter
 
     // A small outlined word, such as "jump host", with a tooltip explaining it.
     component Tag: Rectangle {
@@ -59,94 +32,6 @@ KCM.SimpleKCM {
         QQC2.ToolTip.text: tip
         QQC2.ToolTip.visible: tagHover.hovered && tip !== ""
     }
-
-    // Small explanatory text shown under a setting.
-    component Hint: QQC2.Label {
-        Layout.maximumWidth: Kirigami.Units.gridUnit * 20
-        wrapMode: Text.Wrap
-        font: Kirigami.Theme.smallFont
-        opacity: 0.8
-    }
-
-    // A panel style to pick: a preview of it on a mock panel, with a radio
-    // button underneath. Clicking either selects it.
-    component StyleChoice: ColumnLayout {
-        id: choice
-
-        required property int styleIndex
-        property alias text: radio.text
-        default property alias preview: mockPanel.data
-        readonly property bool selected: page.cfg_panelStyle === styleIndex
-
-        spacing: Kirigami.Units.smallSpacing
-
-        // Uses the panel's colour set, so the preview follows the colour scheme.
-        Rectangle {
-            id: mockPanel
-            Layout.alignment: Qt.AlignHCenter
-            implicitWidth: Kirigami.Units.gridUnit * 7
-            implicitHeight: Kirigami.Units.gridUnit * 2
-            radius: Kirigami.Units.smallSpacing
-            Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
-            Kirigami.Theme.inherit: false
-            color: Kirigami.Theme.backgroundColor
-            border.width: choice.selected ? 2 : 1
-            border.color: choice.selected ? page.highlightColour : page.outlineColour
-            Accessible.ignored: true
-
-            TapHandler {
-                onTapped: page.cfg_panelStyle = choice.styleIndex
-            }
-        }
-        // Not checkable: the binding below keeps it in step with the setting.
-        QQC2.RadioButton {
-            id: radio
-            Layout.alignment: Qt.AlignHCenter
-            checkable: false
-            checked: choice.selected
-            onClicked: page.cfg_panelStyle = choice.styleIndex
-        }
-    }
-
-    // Code editors that can open a folder over SSH from the command line.
-    // Picking one fills in the command, which can then be edited.
-    readonly property var editorPresets: [
-        {
-            text: "VS Code",
-            command: "code --remote ssh-remote+{host} {path}"
-        },
-        {
-            text: "VSCodium",
-            command: "codium --remote ssh-remote+{host} {path}"
-        },
-        {
-            text: "Cursor",
-            command: "cursor --remote ssh-remote+{host} {path}"
-        },
-        {
-            text: "Windsurf",
-            command: "windsurf --remote ssh-remote+{host} {path}"
-        },
-        {
-            text: "Zed",
-            command: "zed ssh://{host}{path}"
-        },
-        {
-            text: i18n("Custom"),
-            command: ""
-        }
-    ]
-    // True once "Custom" is picked, so it stays selected even if the command
-    // still matches an editor in the list.
-    property bool customEditorChosen: false
-
-    // Selects the editor whose command matches the text field, or Custom.
-    function syncEditorChoice() {
-        const custom = editorPresets.length - 1;
-        const match = editorPresets.findIndex((preset, index) => index < custom && preset.command === editorCommand.text.trim());
-        editorChoice.currentIndex = customEditorChosen || match < 0 ? custom : match;
-    }
-
     // Computers' host aliases from ~/.ssh/config, once looked for; null until then.
     // Entries that reach a sandbox are left out.
     property var foundHosts: null
@@ -267,7 +152,7 @@ KCM.SimpleKCM {
         }
         const quote = text => "'" + String(text).replace(/'/g, "'\\''") + "'";
         const remotePath = 'PATH="$PATH:$HOME/.local/bin:/usr/local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/lib/docker-sbx/bin" ';
-        const remote = "sh -c " + quote(remotePath + quote(remoteSbxPath.text.trim() || "sbx") + " ls --json");
+        const remote = "sh -c " + quote(remotePath + quote(page.cfg_remoteSbxPath.trim() || "sbx") + " ls --json");
         // A marker keeps two tests of the same host from being merged into one.
         const command = "timeout 15 ssh -T -o BatchMode=yes -o ConnectTimeout=5 -- " + quote(host) + " " + quote(remote) + " # " + Date.now();
         hostTester.hosts[command] = host;
@@ -370,251 +255,11 @@ KCM.SimpleKCM {
             page.foundHosts = computers.map(entry => entry.alias).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
         }
     }
-
-    // The settings page's own colours, for the preview outlines.
-    readonly property color highlightColour: Kirigami.Theme.highlightColor
-    readonly property color outlineColour: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.2)
-
     Kirigami.FormLayout {
-        Item {
-            Kirigami.FormData.isSection: true
-            Kirigami.FormData.label: i18n("Panel appearance")
-        }
-        RowLayout {
-            Kirigami.FormData.label: i18n("Panel shows:")
-            spacing: Kirigami.Units.largeSpacing * 2
-
-            StyleChoice {
-                styleIndex: 0
-                text: i18n("Icon with running count")
-
-                RowLayout {
-                    anchors.centerIn: parent
-                    spacing: Kirigami.Units.smallSpacing
-                    // Kirigami.Theme here is the mock panel's colour set, so
-                    // "to suit the panel" previews correctly.
-                    PanelIcon {
-                        Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-                        Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
-                        design: page.cfg_iconDesign
-                        colours: page.cfg_iconColours
-                    }
-                    PlasmaComponents.Label {
-                        text: "2"
-                        textFormat: Text.PlainText
-                        font.bold: true
-                    }
-                }
-            }
-            StyleChoice {
-                styleIndex: 1
-                text: i18n("Text strip")
-
-                StripPill {
-                    anchors.centerIn: parent
-                    value: "2"
-                    // Kirigami.Theme here is the mock panel's colour set.
-                    valueColor: stripCustomColor.checked ? stripColor.color : Kirigami.Theme.positiveTextColor
-                }
-            }
-        }
-        Hint {
-            text: i18n("How the widget looks in the panel, here with two sandboxes running. Vertical panels always show the icon.")
-        }
-        QQC2.ComboBox {
-            id: stripCounts
-            Kirigami.FormData.label: i18n("Strip counts:")
-            visible: page.cfg_panelStyle === 1 && page.cfg_remoteHosts.length > 0
-            textRole: "text"
-            valueRole: "value"
-            model: [
-                {
-                    value: "total",
-                    text: i18n("All computers together")
-                },
-                {
-                    value: "remote",
-                    text: i18n("This computer, and other computers together")
-                },
-                {
-                    value: "each",
-                    text: i18n("Each computer")
-                },
-                {
-                    value: "chosen",
-                    text: i18n("This computer, and the ones ticked below")
-                }
-            ]
-            Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.cfg_stripCounts))
-            onActivated: page.cfg_stripCounts = currentValue
-        }
-        ColumnLayout {
-            visible: stripCounts.visible && page.cfg_stripCounts === "chosen"
-            Repeater {
-                model: page.cfg_remoteHosts
-                delegate: QQC2.CheckBox {
-                    required property string modelData
-                    text: modelData
-                    checked: page.cfg_stripHosts.includes(modelData)
-                    onToggled: page.cfg_stripHosts = checked ? page.cfg_stripHosts.concat([modelData]) : page.cfg_stripHosts.filter(h => h !== modelData)
-                }
-            }
-        }
-        // Example of the chosen counts, on a mock panel like the previews above.
-        Rectangle {
-            visible: stripCounts.visible && page.cfg_stripCounts !== "total"
-            implicitWidth: countsPreview.implicitWidth + Kirigami.Units.largeSpacing * 2
-            implicitHeight: Kirigami.Units.gridUnit * 2
-            radius: Kirigami.Units.smallSpacing
-            Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
-            Kirigami.Theme.inherit: false
-            color: Kirigami.Theme.backgroundColor
-            Accessible.ignored: true
-
-            StripPill {
-                id: countsPreview
-                readonly property color running: stripCustomColor.checked ? stripColor.color : Kirigami.Theme.positiveTextColor
-                readonly property var names: (page.cfg_stripCounts === "chosen" ? page.cfg_remoteHosts.filter(h => page.cfg_stripHosts.includes(h)) : page.cfg_remoteHosts).map(h => h.replace(/^.*@/, "")).map(h => /^[0-9.]+$/.test(h) || h.includes(":") ? h : h.replace(/\..*$/, ""))
-                anchors.centerIn: parent
-                value: "1"
-                valueColor: running
-                extras: page.cfg_stripCounts === "remote" ? [
-                    {
-                        label: i18nc("Panel strip label for sandboxes on other computers", "SSH"),
-                        value: "2",
-                        valueColor: running
-                    }
-                ] : names.map((name, index) => ({
-                            label: name,
-                            value: String(index === 0 ? 2 : 0),
-                            valueColor: index === 0 ? running : Kirigami.Theme.disabledTextColor
-                        }))
-            }
-        }
-        QQC2.ComboBox {
-            id: iconDesign
-            Kirigami.FormData.label: i18n("Icon:")
-            textRole: "text"
-            valueRole: "value"
-            model: [
-                {
-                    value: "sandbox",
-                    text: i18n("Whale in a sandbox")
-                },
-                {
-                    value: "pulse",
-                    text: i18n("Whale with a pulse")
-                },
-                {
-                    value: "theme",
-                    text: i18n("Docker folder from your icon theme")
-                }
-            ]
-            Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.cfg_iconDesign))
-            onActivated: page.cfg_iconDesign = currentValue
-        }
-        QQC2.ComboBox {
-            id: iconColours
-            Kirigami.FormData.label: i18n("Icon colours:")
-            // The icon theme's own icon comes in one style only.
-            enabled: page.cfg_iconDesign !== "theme"
-            textRole: "text"
-            valueRole: "value"
-            model: [
-                {
-                    value: "auto",
-                    text: i18n("Full colour, light or dark to suit the panel")
-                },
-                {
-                    value: "light",
-                    text: i18n("Full colour, light")
-                },
-                {
-                    value: "dark",
-                    text: i18n("Full colour, dark")
-                },
-                {
-                    value: "theme",
-                    text: i18n("Colours from your colour scheme")
-                },
-                {
-                    value: "monochrome",
-                    text: i18n("Monochrome, like other panel icons")
-                }
-            ]
-            Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.cfg_iconColours))
-            onActivated: page.cfg_iconColours = currentValue
-        }
-        Hint {
-            text: i18n("Used by the icon style and on vertical panels. Full colour keeps the icon's own colours; \"to suit the panel\" uses the dark version on a dark panel. Colour scheme uses your accent, background and positive colours. The icon theme's Docker folder has no colour choices.")
-        }
-        RowLayout {
-            Kirigami.FormData.label: i18n("Count colour:")
-            visible: page.cfg_panelStyle === 1
-            QQC2.CheckBox {
-                id: stripCustomColor
-                text: i18n("Use a custom colour")
-            }
-            KQuickControls.ColorButton {
-                id: stripColor
-                enabled: stripCustomColor.checked
-                dialogTitle: i18n("Running count colour")
-            }
-        }
-        Hint {
-            visible: page.cfg_panelStyle === 1
-            text: i18n("Otherwise the count uses your colour scheme's positive colour while sandboxes are running.")
-        }
-        QQC2.CheckBox {
-            id: hideWhenIdle
-            Kirigami.FormData.label: i18n("When idle:")
-            text: i18n("Hide the widget when no sandboxes are running")
-        }
-        Hint {
-            text: i18n("It reappears while you edit the panel, so you can still move or configure it.")
-        }
-
-        Item {
-            Kirigami.FormData.isSection: true
-            Kirigami.FormData.label: i18n("Sandbox information")
-        }
-        RowLayout {
-            Kirigami.FormData.label: i18n("Refresh every:")
-            QQC2.SpinBox {
-                id: pollSeconds
-                from: 5
-                to: 3600
-                stepSize: 5
-            }
-            QQC2.Label {
-                text: i18np("second", "seconds", pollSeconds.value)
-            }
-        }
-        Hint {
-            text: i18n("How often the widget checks which sandboxes on this computer exist and whether they are running. Opening the popup also checks, unless the last check was in the past 10 seconds.")
-        }
-        QQC2.CheckBox {
-            id: showResources
-            Kirigami.FormData.label: i18n("CPU and memory:")
-            text: i18n("Show the CPUs and memory each running sandbox has")
-        }
-        Hint {
-            text: i18n("Checked inside each running sandbox, only while the popup is open.")
-        }
-
-        Item {
-            Kirigami.FormData.isSection: true
-            Kirigami.FormData.label: i18n("Computers")
-        }
-        QQC2.CheckBox {
-            id: showLocal
-            Kirigami.FormData.label: i18n("This computer:")
-            text: i18n("Show sandboxes running on this computer")
-        }
         // Every host to offer: ticked ones, ones added by hand, and ones found in
         // ~/.ssh/config. Only ticked hosts are checked.
         ColumnLayout {
-            Kirigami.FormData.label: i18n("Other computers:")
+            Kirigami.FormData.label: i18n("SSH hosts:")
             Kirigami.FormData.buddyFor: hostField
             Layout.maximumWidth: Kirigami.Units.gridUnit * 20
             spacing: Kirigami.Units.smallSpacing
@@ -774,82 +419,38 @@ KCM.SimpleKCM {
             text: i18n("SSH key login only; password login is not supported. Connect once with \"ssh HOST\" in a terminal first.")
         }
         RowLayout {
-            Kirigami.FormData.label: i18n("Check other computers every:")
+            Kirigami.FormData.label: i18n("Check every:")
             QQC2.SpinBox {
-                id: remotePollSeconds
                 from: 10
                 to: 3600
                 stepSize: 10
+                value: page.cfg_remotePollSeconds
+                onValueModified: page.cfg_remotePollSeconds = value
             }
             QQC2.Label {
-                text: i18np("second", "seconds", remotePollSeconds.value)
+                text: i18np("second", "seconds", page.cfg_remotePollSeconds)
             }
         }
         Hint {
             text: i18n("Each check is one SSH connection, or a message on the open one.")
         }
         QQC2.TextField {
-            id: remoteSbxPath
-            Kirigami.FormData.label: i18n("sbx on other computers:")
+            text: page.cfg_remoteSbxPath
+            onTextChanged: page.cfg_remoteSbxPath = text
+            Kirigami.FormData.label: i18n("sbx program:")
             placeholderText: "sbx"
         }
         Hint {
             text: i18n("Leave as \"sbx\" unless an SSH host says it cannot find it; then give the full path that \"type -p sbx\" prints on that computer.")
         }
         QQC2.CheckBox {
-            id: reuseSsh
+            checked: page.cfg_reuseSshConnections
+            onToggled: page.cfg_reuseSshConnections = checked
             Kirigami.FormData.label: i18n("Connections:")
             text: i18n("Keep each SSH connection open between checks")
         }
         Hint {
             text: i18n("Makes each check quicker and lighter. The connection closes a minute after the last check.")
-        }
-
-        Item {
-            Kirigami.FormData.isSection: true
-            Kirigami.FormData.label: i18n("Programs")
-        }
-        QQC2.TextField {
-            id: sbxPath
-            Kirigami.FormData.label: i18n("sbx program:")
-            placeholderText: "sbx"
-        }
-        Hint {
-            text: i18n("The Docker Sandboxes command-line tool. Leave as \"sbx\" unless the widget says it cannot find it; then give the full path that \"type -p sbx\" prints in a terminal.")
-        }
-        QQC2.ComboBox {
-            id: editorChoice
-            Kirigami.FormData.label: i18n("Code editor:")
-            textRole: "text"
-            model: page.editorPresets
-            Component.onCompleted: page.syncEditorChoice()
-            onActivated: index => {
-                page.customEditorChosen = index === page.editorPresets.length - 1;
-                if (page.customEditorChosen) {
-                    editorCommand.forceActiveFocus();
-                } else {
-                    editorCommand.text = page.editorPresets[index].command;
-                }
-            }
-        }
-        QQC2.TextField {
-            id: editorCommand
-            Kirigami.FormData.label: i18n("Code editor command:")
-            Layout.fillWidth: true
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 20
-            placeholderText: "code --remote ssh-remote+{host} {path}"
-            onTextChanged: page.syncEditorChoice()
-        }
-        Hint {
-            text: i18n("Used by the code editor button. Pick an editor to fill in its command, or choose Custom and type your own. {host} becomes the sandbox's SSH host (NAME.sbx), {name} its name and {path} its workspace folder. Editors that connect over SSH need \"sbx setup ssh\" run once.")
-        }
-        QQC2.TextField {
-            id: terminalCommand
-            Kirigami.FormData.label: i18n("Terminal command:")
-            placeholderText: i18n("Terminal from System Settings")
-        }
-        Hint {
-            text: i18n("Used by the Terminal button. Leave empty to use the terminal chosen in System Settings. Otherwise give the command that opens a program in a new window; the sandbox shell command is added to the end, e.g. \"konsole -e\", \"kitty\" or \"gnome-terminal --\".")
         }
     }
 }
