@@ -391,7 +391,7 @@ KCM.SimpleKCM {
             }
         }
         Hint {
-            text: i18n("Ticked hosts are checked with \"sbx ls --json\" over SSH, using your SSH settings. Each must let you log in with a key and no prompts, and be in your known hosts already: connect once with \"ssh HOST\" in a terminal first. Finding hosts only reads the names after \"Host\" in your SSH config, skipping patterns; none are ticked until you tick them. See the README for ways to limit what the widget can do on each host.")
+            text: i18n("SSH key login only; password login is not supported. Connect once with \"ssh HOST\" in a terminal first.")
         }
         QQC2.TextField {
             id: remoteSbxPath
