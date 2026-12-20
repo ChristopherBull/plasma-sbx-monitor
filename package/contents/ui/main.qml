@@ -461,12 +461,28 @@ PlasmoidItem {
         return "http://" + host + ":" + port.host_port;
     }
 
+    // The SSH host the code editor connects to. On another computer that is either
+    // the computer itself (opening the workspace folder there) or, with a matching
+    // entry in ~/.ssh/config, the sandbox through that computer.
+    function editorHost(sandbox) {
+        if (!sandbox.host) {
+            return sandbox.name + ".sbx";
+        }
+        if (Plasmoid.configuration.remoteEditorTarget !== "sandbox") { // qmllint disable missing-property
+            return sandbox.host;
+        }
+        const pattern = Plasmoid.configuration.remoteSandboxHost.trim() || "{name}.{remote}.sbx"; // qmllint disable missing-property
+        return pattern.replace(/\{name\}/g, sandbox.name).replace(/\{remote\}/g, sandbox.host.replace(/^.*@/, ""));
+    }
+
     function openInEditor(sandbox) {
-        if (sandbox.host) {
+        const host = editorHost(sandbox);
+        if (!validHost(host)) {
+            actionErrors = setEntry(actionErrors, sandbox.key, i18n("\"%1\" is not a valid SSH host name", host));
             return;
         }
         const values = {
-            host: sandbox.name + ".sbx",
+            host: host,
             name: sandbox.name,
             path: sandbox.workspace || "/"
         };
@@ -477,11 +493,14 @@ PlasmoidItem {
 
     // Opens an interactive shell in the sandbox's workspace, in a terminal window.
     // Uses the terminal chosen in System Settings unless one is configured.
+    // On another computer the same command runs there over `ssh -t`, which may ask
+    // for a passphrase or host key in the terminal like any SSH login.
     function openTerminal(sandbox) {
-        if (sandbox.host) {
+        if (sandbox.host && !validHost(sandbox.host)) {
             return;
         }
-        const shell = sbx + " exec -it" + (sandbox.workspace ? " -w " + shellQuote(sandbox.workspace) : "") + " " + shellQuote(sandbox.name) + " sh -c " + shellQuote("command -v bash >/dev/null && exec bash || exec sh");
+        const args = " exec -it" + (sandbox.workspace ? " -w " + shellQuote(sandbox.workspace) : "") + " " + shellQuote(sandbox.name) + " sh -c " + shellQuote("command -v bash >/dev/null && exec bash || exec sh");
+        const shell = sandbox.host ? "ssh -t -- " + shellQuote(sandbox.host) + " " + shellQuote("sh -c " + shellQuote(remotePathPrefix + shellQuote(remoteSbx) + args)) : sbx + args;
         const custom = Plasmoid.configuration.terminalCommand.trim();
         const command = custom ? pathPrefix + "setsid -f " + custom + " " + shell + " >/dev/null 2>&1" : pathPrefix + "t=$(kreadconfig6 --file kdeglobals --group General --key TerminalApplication 2>/dev/null); " + "setsid -f ${t:-konsole} -e " + shell + " >/dev/null 2>&1";
         runner.run(command, () => {});

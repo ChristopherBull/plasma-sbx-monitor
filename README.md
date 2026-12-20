@@ -79,6 +79,8 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 | Programs | sbx program | `sbx` | Use a full path if Plasma cannot find it |
 | Programs | Code editor | VS Code | Or VSCodium, Cursor, Windsurf, Zed, or Custom. Picking one fills in the command below |
 | Programs | Code editor command | `code --remote ssh-remote+{host} {path}` | `{host}` becomes `NAME.sbx`, `{name}` the sandbox name and `{path}` its workspace |
+| Programs | Code editor, other computers | Workspace folder on that computer | Or inside the sandbox, which needs an SSH config entry (see [Sandboxes on other computers](#sandboxes-on-other-computers)) |
+| Programs | Sandbox SSH host | `{name}.{remote}.sbx` | Only for **Open inside the sandbox** |
 | Programs | Terminal command | Empty | Empty uses the terminal chosen in System Settings, run as `TERMINAL -e`. Otherwise give a command that the shell command is appended to, such as `kitty` or `gnome-terminal --` |
 
 ## Actions
@@ -88,7 +90,7 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 | Start | Stopped | `sbx run --detach --name NAME` |
 | Stop | Running | `sbx stop NAME` |
 | Open in code editor | Running, and SSH set up if the command uses `{host}` | The code editor command, e.g. `code --remote ssh-remote+NAME.sbx WORKSPACE` |
-| Terminal | Running | `sbx exec -it -w WORKSPACE NAME bash` in a new terminal window |
+| Terminal | Running | `sbx exec -it -w WORKSPACE NAME bash` in a new terminal window, through `ssh -t HOST` on other computers |
 | Remove (⋯ menu) | Stopped, after confirming | `sbx rm --force NAME` |
 
 Buttons that don't apply are greyed out, and their tooltip says why.
@@ -106,7 +108,19 @@ The widget can list sandboxes on other machines, such as an always-on dev server
 1. Make sure `ssh HOST` logs you in without any prompt: a key loaded in your SSH agent (or one without a passphrase), and the host's key already in `~/.ssh/known_hosts`. The widget never answers prompts; it reports the host as unreachable instead.
 2. In the widget's settings, under **Computers**, add the host (the name you use with `ssh`, including aliases from `~/.ssh/config`), or press **Find hosts in ~/.ssh/config** and tick the ones to check.
 
-Sandboxes on other computers are listed only, for now: start, stop, remove, terminal, code editor and ports work for this computer's sandboxes.
+**Terminal** opens a shell in a sandbox on another computer through `ssh -t`. **Open in code editor** opens the sandbox's workspace folder on that computer by default (for VS Code, through Remote - SSH to the computer). Start, stop, remove and ports work only for this computer's sandboxes for now.
+
+To open the editor inside the sandbox instead, set **Code editor, other computers** to **Open inside the sandbox**, and add an entry like this to `~/.ssh/config` for each computer (here `dev-server`), so that `NAME.dev-server.sbx` reaches sandbox `NAME` through that computer's `sbx`:
+
+```text
+Host *.dev-server.sbx
+    User _default_user_
+    ProxyCommand ssh dev-server 'sh -c "n=%n; exec sbx ssh proxy \${n%%.dev-server.sbx}.sbx"'
+    IdentityAgent none
+    IdentitiesOnly yes
+    UserKnownHostsFile ~/.ssh/sbx_remote_known_hosts
+    StrictHostKeyChecking accept-new
+```
 
 To limit what the widget can do on each host, see [Securing remote hosts](docs/remote-hosts.md).
 
