@@ -40,7 +40,18 @@ journalctl --user -f -u plasma-plasmashell
 
 `tools/demo-sbx` stands in for `sbx` and reports three made-up sandboxes, two running and one stopped. Set the widget's **sbx program** setting to its full path, for example `/home/you/plasma-sbx-monitor/tools/demo-sbx`. Start, Stop and Remove pause for two seconds and change nothing. Clear the setting to go back to the real `sbx`.
 
-To try other computers without a second machine, add `localhost` as an SSH host (it needs key login to your own account) and set **sbx on other computers** to the full path of `tools/demo-sbx`.
+To try other computers without a second machine, set **sbx on other computers** to the full path of `tools/demo-sbx` and add SSH hosts that point at your own machine (it needs `sshd` running and key login to your own account). Over SSH, the script picks its sandboxes from the loopback address it was reached on: `127.0.0.3` gives a GPU machine and any other address a build server. Set `DEMO_SBX_SET` to `local`, `server` or `gpu` to choose by hand.
+
+```text
+Host build-server
+    HostName 127.0.0.2
+    HostKeyAlias localhost
+    StrictHostKeyChecking accept-new
+Host gpu-box
+    HostName 127.0.0.3
+    HostKeyAlias localhost
+    StrictHostKeyChecking accept-new
+```
 
 To see the "sbx not found" state, set **sbx program** to something that doesn't exist, such as `sbx-missing`.
 
