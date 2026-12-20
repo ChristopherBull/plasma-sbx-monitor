@@ -1,3 +1,4 @@
+import QtQuick
 import org.kde.kcmutils as KCM
 
 // Base for every settings page. Plasma hands each page all the settings as
