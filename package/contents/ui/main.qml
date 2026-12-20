@@ -11,7 +11,8 @@ PlasmoidItem {
     // popup applies the chosen sort order and filter.
     property var sandboxes: []
     // Last listing per computer ("" for this computer), by host:
-    // { sandboxes, errorText, sbxMissing, listedAt }.
+    // { sandboxes, errorText, sbxMissing, listedAt, checkedAt }. listedAt is the last
+    // successful listing; checkedAt the last answer of any kind.
     property var hostStates: ({})
     // qmllint disable missing-property
     readonly property bool showLocal: Plasmoid.configuration.showLocal
@@ -191,6 +192,7 @@ PlasmoidItem {
     }
 
     function setHostState(host, state) {
+        state.checkedAt = Date.now();
         hostStates = setEntry(hostStates, host, state);
         rebuildSandboxes();
     }
@@ -496,7 +498,24 @@ PlasmoidItem {
                 }
             }
             allocations = kept;
-            refresh();
+            refreshStale();
+        }
+    }
+
+    // How long a check counts as recent when the popup opens.
+    readonly property int freshMs: 10000
+
+    // Checks again each computer not heard from in the last few seconds. The others
+    // keep their listing, and only need their allocation looked up.
+    function refreshStale() {
+        const recent = Date.now() - freshMs;
+        for (const host of hosts) {
+            const state = hostStates[host];
+            if (!state || state.errorText || state.checkedAt < recent) {
+                refreshHost(host);
+            } else if (Plasmoid.configuration.showResources) {
+                state.sandboxes.filter(s => s.status === "running" && !allocations[s.key]).forEach(queryResources);
+            }
         }
     }
     onSbxChanged: {
@@ -507,12 +526,22 @@ PlasmoidItem {
     onRemoteSbxChanged: remoteHosts.forEach(refreshHost)
     onSshOptionsChanged: remoteHosts.forEach(refreshHost)
 
+    // This computer and other computers are checked on their own schedules.
     Timer {
         interval: Math.max(5, Plasmoid.configuration.pollSeconds) * 1000
-        running: true
+        running: root.showLocal
         repeat: true
         triggeredOnStart: true
-        onTriggered: root.refresh()
+        onTriggered: root.refreshHost("")
+    }
+    Timer {
+        // qmllint disable missing-property
+        interval: Math.max(10, Plasmoid.configuration.remotePollSeconds) * 1000
+        // qmllint enable missing-property
+        running: root.hasRemoteHosts
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.remoteHosts.forEach(root.refreshHost)
     }
 
     // Runs shell commands. A command that is still in flight is not started twice.

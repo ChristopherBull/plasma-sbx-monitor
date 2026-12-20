@@ -9,6 +9,11 @@
             <min>5</min>
             <max>3600</max>
         </entry>
+        <entry name="remotePollSeconds" type="Int">
+            <default>60</default>
+            <min>10</min>
+            <max>3600</max>
+        </entry>
         <entry name="showResources" type="Bool">
             <default>true</default>
         </entry>

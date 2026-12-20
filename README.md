@@ -15,7 +15,7 @@ A KDE Plasma 6 panel widget for [Docker Sandboxes](https://docs.docker.com/ai/sa
 - **Actions:** start, stop, open in your code editor (VS Code, Cursor, Zed and others, or your own command), open a terminal, or remove each sandbox (see [Actions](#actions)).
 - **Other computers:** also list sandboxes on other machines you reach over SSH, grouped by computer (see [Sandboxes on other computers](#sandboxes-on-other-computers)).
 - **Sort and filter:** sort by recently used, name, newest or oldest, with running sandboxes first. Filter to show only running or only stopped sandboxes. The popup says how many are hidden, with **Show all** to clear the filter. Both settings are remembered.
-- **Low overhead:** one `sbx ls --json` every 30 seconds, and it only redraws when something changes.
+- **Low overhead:** one `sbx ls --json` every 30 seconds (60 for other computers, both adjustable), and it only redraws when something changes.
 
 ![The widget's popup, listing two running sandboxes and one stopped one](docs/screenshot.png)
 
@@ -69,10 +69,11 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 | Panel appearance | Icon colours | Full colour, light or dark to suit the panel | Or full colour light, full colour dark, your colour scheme's colours, or monochrome in the panel's text colour |
 | Panel appearance | Count colour | Off | Text strip only. Off uses the colour scheme's "positive" colour |
 | Panel appearance | When idle | Off | Hides the widget when no sandboxes are running. It reappears in panel edit mode |
-| Sandbox information | Refresh every | 30 seconds | Minimum 5 |
+| Sandbox information | Refresh every | 30 seconds | Minimum 5. Opening the popup also checks, unless the last check was in the past 10 seconds |
 | Sandbox information | CPU and memory | On | See below |
 | Computers | This computer | On | Show sandboxes on this computer |
 | Computers | Other computers | None | SSH hosts to check. Add them by hand, or find them in `~/.ssh/config`; only ticked hosts are checked |
+| Computers | Check other computers every | 60 seconds | Minimum 10 |
 | Computers | sbx on other computers | `sbx` | Use a full path if a host cannot find it |
 | Computers | Connections | Keep open | Reuses one SSH connection per host between checks |
 | Programs | sbx program | `sbx` | Use a full path if Plasma cannot find it |
