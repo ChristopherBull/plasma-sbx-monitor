@@ -2,47 +2,53 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasma5support as Plasma5Support
+import "Editors.js" as Editors
 
 ConfigPage {
     id: page
 
-    // Code editors that can open a folder over SSH from the command line.
-    // Picking one fills in the command, which can then be edited.
-    readonly property var editorPresets: [
-        {
-            text: "VS Code",
-            command: "code --remote ssh-remote+{host} {path}"
-        },
-        {
-            text: "VSCodium",
-            command: "codium --remote ssh-remote+{host} {path}"
-        },
-        {
-            text: "Cursor",
-            command: "cursor --remote ssh-remote+{host} {path}"
-        },
-        {
-            text: "Windsurf",
-            command: "windsurf --remote ssh-remote+{host} {path}"
-        },
-        {
-            text: "Zed",
-            command: "zed ssh://{host}{path}"
-        },
-        {
-            text: i18n("Custom"),
-            command: ""
+    // What is installed, from Editors.detect; null until checked.
+    property var detected: null
+    Component.onCompleted: detector.connectSource("sh -c " + "'" + Editors.detectScript().replace(/'/g, "'\\''") + "'")
+
+    Plasma5Support.DataSource {
+        id: detector
+        engine: "executable"
+        onNewData: (source, data) => {
+            disconnectSource(source);
+            page.detected = Editors.detect(data["stdout"]);
         }
-    ]
+    }
+
+    // Automatic, then each editor, then Custom. Picking an editor fills in its
+    // command, which can then be edited.
+    readonly property var editorChoices: {
+        const auto = detected === null ? i18n("Automatic") : detected.name ? i18n("Automatic (%1)", detected.name) : i18n("Automatic (none found)");
+        const editors = Editors.list.map(editor => ({
+                    text: detected === null || detected.names.includes(editor.name) ? editor.name : i18n("%1 (not installed)", editor.name)
+                }));
+        return [
+            {
+                text: auto
+            }
+        ].concat(editors, [
+            {
+                text: i18n("Custom")
+            }
+        ]);
+    }
     // True once "Custom" is picked, so it stays selected even if the command
     // still matches an editor in the list.
     property bool customEditorChosen: false
 
-    // Selects the editor whose command matches the text field, or Custom.
+    // Selects Automatic when the command is empty, otherwise the editor whose
+    // command it is, or Custom.
     function syncEditorChoice() {
-        const custom = editorPresets.length - 1;
-        const match = editorPresets.findIndex((preset, index) => index < custom && preset.command === page.cfg_editorCommand.trim());
-        editorChoice.currentIndex = customEditorChosen || match < 0 ? custom : match;
+        const custom = editorChoices.length - 1;
+        const command = page.cfg_editorCommand.trim();
+        const editor = Editors.matching(command);
+        editorChoice.currentIndex = customEditorChosen ? custom : command === "" ? 0 : editor ? Editors.list.indexOf(editor) + 1 : custom;
     }
     Kirigami.FormLayout {
         QQC2.TextField {
@@ -58,14 +64,17 @@ ConfigPage {
             id: editorChoice
             Kirigami.FormData.label: i18n("Code editor:")
             textRole: "text"
-            model: page.editorPresets
+            model: page.editorChoices
             Component.onCompleted: page.syncEditorChoice()
+            onModelChanged: page.syncEditorChoice()
             onActivated: index => {
-                page.customEditorChosen = index === page.editorPresets.length - 1;
+                page.customEditorChosen = index === page.editorChoices.length - 1;
                 if (page.customEditorChosen) {
                     editorCommand.forceActiveFocus();
+                } else if (index === 0) {
+                    editorCommand.text = "";
                 } else {
-                    editorCommand.text = page.editorPresets[index].command;
+                    editorCommand.text = Editors.commandFor(Editors.list[index - 1], page.detected ? page.detected.installed : []);
                 }
             }
         }
@@ -74,7 +83,7 @@ ConfigPage {
             Kirigami.FormData.label: i18n("Code editor command:")
             Layout.fillWidth: true
             Layout.maximumWidth: Kirigami.Units.gridUnit * 20
-            placeholderText: "code --remote ssh-remote+{host} {path}"
+            placeholderText: page.detected && page.detected.command ? page.detected.command : i18n("No code editor found")
             text: page.cfg_editorCommand
             onTextChanged: {
                 page.cfg_editorCommand = text;
@@ -82,7 +91,7 @@ ConfigPage {
             }
         }
         Hint {
-            text: i18n("Used by the code editor button. Pick an editor to fill in its command, or choose Custom and type your own. {host} becomes the sandbox's SSH host (NAME.sbx), {name} its name and {path} its workspace folder. Editors that connect over SSH need \"sbx setup ssh\" run once.")
+            text: i18n("Used by the code editor button. Automatic uses your default text editor if it is one of these, otherwise the first one installed. Pick an editor to fill in its command, or choose Custom and type your own. {host} becomes the sandbox's SSH host (NAME.sbx), {name} its name and {path} its workspace folder. Editors that connect over SSH need \"sbx setup ssh\" run once.")
         }
         QQC2.TextField {
             text: page.cfg_terminalCommand

@@ -49,7 +49,7 @@
             <default></default>
         </entry>
         <entry name="editorCommand" type="String">
-            <default>code --remote ssh-remote+{host} {path}</default>
+            <default></default>
         </entry>
         <entry name="sbxPath" type="String">
             <default>sbx</default>
