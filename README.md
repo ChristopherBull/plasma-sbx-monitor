@@ -7,7 +7,7 @@
   </picture>
 </p>
 
-A KDE Plasma 6 panel widget for [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) (`sbx`). It shows how many are running, and each one's CPUs, memory and ports.
+A KDE Plasma 6 panel widget for [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) (`sbx`). It shows how many are running, and each one's CPUs, memory and ports. It can also watch sandboxes on other computers that you can log in to with an SSH key.
 
 - **Panel:** an icon with the number of running sandboxes, or a text strip such as `SBX 2`. It dims when nothing is running, or can hide itself. There are two whale icons, each in full colour, in your colour scheme's colours, or monochrome.
 - **Popup:** each sandbox's status, CPUs, memory, published ports, agent and workspace.
@@ -17,7 +17,7 @@ A KDE Plasma 6 panel widget for [Docker Sandboxes](https://docs.docker.com/ai/sa
 - **Sort and filter:** sort by recently used, name, newest or oldest, with running sandboxes first. Filter to show only running or only stopped sandboxes. The popup says how many are hidden, with **Show all** to clear the filter. Both settings are remembered.
 - **Low overhead:** one `sbx ls --json` every 30 seconds (60 for other computers, both adjustable), and it only redraws when something changes.
 
-![The widget's popup, listing two running sandboxes and one stopped one](docs/screenshot.png)
+![The widget's popup with sandboxes grouped by computer: this computer, build-server and gpu-box. Above it, the panel strip reads SBX 2, build-server 1, gpu-box 1](docs/screenshot.png)
 
 Each panel style, on light and dark panels:
 
