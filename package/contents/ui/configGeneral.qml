@@ -137,6 +137,61 @@ KCM.SimpleKCM {
         hostFinder.connectSource("sh -c " + "'" + script.replace(/'/g, "'\\''") + "'");
     }
 
+    // Test results per host: { state: "checking" | "ok" | "error", text }.
+    property var hostChecks: ({})
+    Component.onCompleted: cfg_remoteHosts.forEach(checkHost)
+
+    function setCheck(host, state, text) {
+        const copy = Object.assign({}, hostChecks);
+        copy[host] = {
+            state: state,
+            text: text
+        };
+        hostChecks = copy;
+    }
+
+    // Runs the same listing the widget runs, so a tick means the widget will work.
+    function checkHost(host) {
+        if (!/^[A-Za-z0-9_][A-Za-z0-9._@:-]*$/.test(host)) {
+            setCheck(host, "error", i18n("Not a valid SSH host name"));
+            return;
+        }
+        const quote = text => "'" + String(text).replace(/'/g, "'\\''") + "'";
+        const remotePath = 'PATH="$PATH:$HOME/.local/bin:/usr/local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/lib/docker-sbx/bin" ';
+        const remote = "sh -c " + quote(remotePath + quote(remoteSbxPath.text.trim() || "sbx") + " ls --json");
+        // A marker keeps two tests of the same host from being merged into one.
+        const command = "timeout 15 ssh -T -o BatchMode=yes -o ConnectTimeout=5 -- " + quote(host) + " " + quote(remote) + " # " + Date.now();
+        hostTester.hosts[command] = host;
+        setCheck(host, "checking", "");
+        hostTester.connectSource(command);
+    }
+
+    Plasma5Support.DataSource {
+        id: hostTester
+        engine: "executable"
+        property var hosts: ({})
+        onNewData: (source, data) => {
+            disconnectSource(source);
+            const host = hosts[source];
+            delete hosts[source];
+            const code = data["exit code"];
+            const lastError = String(data["stderr"] || "").trim().split("\n").pop();
+            let list = null;
+            try {
+                list = JSON.parse(String(data["stdout"] || "").trim() || "[]");
+            } catch (e) {}
+            if (code === 0 && Array.isArray(list)) {
+                page.setCheck(host, "ok", i18np("Connected: %1 sandbox", "Connected: %1 sandboxes", list.length));
+            } else if (code === 124) {
+                page.setCheck(host, "error", i18n("Timed out"));
+            } else if (code === 126 || code === 127) {
+                page.setCheck(host, "error", i18n("sbx not found there"));
+            } else {
+                page.setCheck(host, "error", lastError || i18n("Failed (exit code %1)", code));
+            }
+        }
+    }
+
     Plasma5Support.DataSource {
         id: hostFinder
         engine: "executable"
@@ -337,11 +392,50 @@ KCM.SimpleKCM {
                     id: hostRow
                     required property string modelData
                     readonly property bool added: page.cfg_addedHosts.includes(modelData)
+                    readonly property var check: page.hostChecks[modelData] || ({})
                     QQC2.CheckBox {
                         Layout.fillWidth: true
                         text: hostRow.modelData
                         checked: page.cfg_remoteHosts.includes(hostRow.modelData)
-                        onToggled: page.cfg_remoteHosts = checked ? page.cfg_remoteHosts.concat([hostRow.modelData]) : page.cfg_remoteHosts.filter(h => h !== hostRow.modelData)
+                        onToggled: {
+                            page.cfg_remoteHosts = checked ? page.cfg_remoteHosts.concat([hostRow.modelData]) : page.cfg_remoteHosts.filter(h => h !== hostRow.modelData);
+                            if (checked) {
+                                page.checkHost(hostRow.modelData);
+                            }
+                        }
+                    }
+                    // Result of the last test: a spinner while connecting, then a tick
+                    // or a warning, with the details in its tooltip.
+                    Item {
+                        implicitWidth: Kirigami.Units.iconSizes.small
+                        implicitHeight: Kirigami.Units.iconSizes.small
+                        QQC2.BusyIndicator {
+                            anchors.fill: parent
+                            padding: 0
+                            visible: hostRow.check.state === "checking"
+                            running: visible
+                        }
+                        Kirigami.Icon {
+                            anchors.fill: parent
+                            visible: hostRow.check.state === "ok" || hostRow.check.state === "error"
+                            source: hostRow.check.state === "ok" ? "dialog-ok-apply" : "dialog-warning"
+                            color: hostRow.check.state === "ok" ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.negativeTextColor
+                            isMask: true
+                            HoverHandler {
+                                id: checkHover
+                            }
+                            QQC2.ToolTip.text: hostRow.check.text || ""
+                            QQC2.ToolTip.visible: checkHover.hovered && !!hostRow.check.text
+                        }
+                    }
+                    QQC2.Label {
+                        Layout.maximumWidth: Kirigami.Units.gridUnit * 10
+                        visible: hostRow.check.state === "error"
+                        text: hostRow.check.text || ""
+                        textFormat: Text.PlainText
+                        font: Kirigami.Theme.smallFont
+                        color: Kirigami.Theme.negativeTextColor
+                        elide: Text.ElideRight
                     }
                     QQC2.ToolButton {
                         visible: hostRow.added
@@ -380,6 +474,7 @@ KCM.SimpleKCM {
                         if (!page.cfg_remoteHosts.includes(host)) {
                             page.cfg_remoteHosts = page.cfg_remoteHosts.concat([host]);
                         }
+                        page.checkHost(host);
                         hostField.clear();
                     }
                 }
