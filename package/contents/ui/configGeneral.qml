@@ -119,7 +119,8 @@ KCM.SimpleKCM {
         editorChoice.currentIndex = customEditorChosen || match < 0 ? custom : match;
     }
 
-    // Host aliases from ~/.ssh/config, once looked for; null until then.
+    // Computers' host aliases from ~/.ssh/config, once looked for; null until then.
+    // Entries that reach a sandbox are left out.
     property var foundHosts: null
     readonly property var offeredHosts: {
         const all = [];
@@ -131,12 +132,17 @@ KCM.SimpleKCM {
         return all;
     }
 
-    // Lists the names after "Host" in ~/.ssh/config and the files it includes.
-    // Nothing is connected to, and known_hosts is not read.
+    // Lists every plain Host alias in ~/.ssh/config and the files it includes,
+    // with what `ssh -G` says it resolves to. That only reads the config: nothing
+    // is connected to, and known_hosts is not read.
     function findHosts() {
-        const script = 'cd "$HOME/.ssh" 2>/dev/null || exit 0; set -- config; ' + 'for p in $(awk \'tolower($1)=="include"{for(i=2;i<=NF;i++)print $i}\' config 2>/dev/null); do ' + 'case $p in "~/"*) p="$HOME/${p#??}";; esac; ' + 'for f in $p; do [ -f "$f" ] && set -- "$@" "$f"; done; done; ' + 'awk \'tolower($1)=="host"{for(i=2;i<=NF;i++)print $i}\' "$@" 2>/dev/null';
+        const script = 'cd "$HOME/.ssh" 2>/dev/null || exit 0; set -- config; ' + 'for p in $(awk \'tolower($1)=="include"{for(i=2;i<=NF;i++)print $i}\' config 2>/dev/null); do ' + 'p=${p#\\"}; p=${p%\\"}; case $p in "~/"*) p="$HOME/${p#??}";; esac; ' + 'for f in $p; do [ -f "$f" ] && set -- "$@" "$f"; done; done; ' + 'for a in $(awk \'tolower($1)=="host"{for(i=2;i<=NF;i++)print $i}\' "$@" 2>/dev/null | grep -E \'^[A-Za-z0-9_][A-Za-z0-9._@:-]*$\' | sort -u); do ' + 'ssh -G -- "$a" 2>/dev/null | awk -v a="$a" \'{k=tolower($1)} k=="hostname"||k=="proxyjump"||k=="proxycommand"{$1=""; print a "\\t" k "\\t" substr($0,2)}\'; done';
         hostFinder.connectSource("sh -c " + "'" + script.replace(/'/g, "'\\''") + "'");
     }
+
+    // Notes shown beside found hosts, by name, such as which sandbox entries
+    // reach sandboxes through that computer.
+    property var hostNotes: ({})
 
     // Test results per host: { state: "checking" | "ok" | "error", text }.
     property var hostChecks: ({})
@@ -198,14 +204,50 @@ KCM.SimpleKCM {
         engine: "executable"
         onNewData: (source, data) => {
             disconnectSource(source);
-            const found = [];
-            for (const name of String(data["stdout"] || "").split(/\s+/)) {
-                // Skip patterns, negations and the sbx sandboxes' own entries.
-                if (/^[A-Za-z0-9_][A-Za-z0-9._@:-]*$/.test(name) && !/\.sbx$/.test(name) && !found.includes(name)) {
-                    found.push(name);
+            const entries = {};
+            for (const line of String(data["stdout"] || "").split("\n")) {
+                const [alias, key, value] = line.split("\t");
+                if (alias && key) {
+                    entries[alias] = Object.assign(entries[alias] || {
+                        alias: alias
+                    }, {
+                        [key]: value || ""
+                    });
                 }
             }
-            page.foundHosts = found.sort();
+            const all = Object.values(entries);
+            const words = text => String(text || "").split(/[\s"']+/).map(word => word.replace(/^.*@/, ""));
+            const jumps = entry => String(entry.proxyjump || "").split(",").filter(Boolean).map(jump => jump.replace(/^.*@/, "").replace(/:\d+$/, ""));
+            // An entry that reaches a sandbox rather than a computer: sbx's proxy run
+            // over ssh, or a jump to a NAME.sbx host. Returns the computer it goes through.
+            const sandboxVia = entry => {
+                const proxy = words(entry.proxycommand);
+                if (proxy.includes("proxy") && proxy.some(word => /\.sbx$/.test(word))) {
+                    return proxy.find(word => entries[word] && word !== entry.alias) || "?";
+                }
+                return /\.sbx$/.test(entry.hostname || "") && jumps(entry).length > 0 ? jumps(entry)[0] : "";
+            };
+            const sandboxes = {};
+            const computers = [];
+            for (const entry of all) {
+                const via = sandboxVia(entry);
+                if (via) {
+                    sandboxes[via] = (sandboxes[via] || []).concat([entry.alias]);
+                } else if (!/\.sbx$/.test(entry.alias)) {
+                    computers.push(entry);
+                }
+            }
+            const notes = {};
+            for (const entry of computers) {
+                if (sandboxes[entry.alias]) {
+                    notes[entry.alias] = i18np("Sandbox entry %2 goes through it", "Sandbox entries %2 go through it", sandboxes[entry.alias].length, sandboxes[entry.alias].join(", "));
+                } else if (jumps(entry).length > 0 || entry.proxycommand) {
+                    notes[entry.alias] = jumps(entry).length > 0 ? i18n("Through %1", jumps(entry).join(", ")) : i18n("Through a proxy command");
+                }
+            }
+            page.hostNotes = notes;
+            // Computers that sandbox entries go through first, as the likeliest to run sandboxes.
+            page.foundHosts = computers.map(entry => entry.alias).sort((a, b) => (notes[a] && sandboxes[a] ? 0 : 1) - (notes[b] && sandboxes[b] ? 0 : 1) || a.localeCompare(b));
         }
     }
 
@@ -404,6 +446,15 @@ KCM.SimpleKCM {
                                 page.checkHost(hostRow.modelData);
                             }
                         }
+                    }
+                    QQC2.Label {
+                        Layout.maximumWidth: Kirigami.Units.gridUnit * 12
+                        visible: text !== ""
+                        text: page.hostNotes[hostRow.modelData] || ""
+                        textFormat: Text.PlainText
+                        font: Kirigami.Theme.smallFont
+                        opacity: 0.7
+                        elide: Text.ElideRight
                     }
                     // Result of the last test: a spinner while connecting, then a tick
                     // or a warning, with the details in its tooltip.
