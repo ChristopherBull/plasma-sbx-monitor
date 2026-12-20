@@ -461,18 +461,60 @@ PlasmoidItem {
         return "http://" + host + ":" + port.host_port;
     }
 
-    // The SSH host the code editor connects to. On another computer that is either
-    // the computer itself (opening the workspace folder there) or, with a matching
-    // entry in ~/.ssh/config, the sandbox through that computer.
+    // The SSH host the code editor connects to. A sandbox on another computer
+    // has no SSH host of its own, so one is looked for in ~/.ssh/config (see
+    // findSandboxHosts); without one, the editor opens the workspace folder on
+    // that computer instead.
     function editorHost(sandbox) {
         if (!sandbox.host) {
             return sandbox.name + ".sbx";
         }
-        if (Plasmoid.configuration.remoteEditorTarget !== "sandbox") { // qmllint disable missing-property
-            return sandbox.host;
-        }
-        const pattern = Plasmoid.configuration.remoteSandboxHost.trim() || "{name}.{remote}.sbx"; // qmllint disable missing-property
-        return pattern.replace(/\{name\}/g, sandbox.name).replace(/\{remote\}/g, sandbox.host.replace(/^.*@/, ""));
+        return sandboxSshHost(sandbox) || sandbox.host;
+    }
+
+    // Host aliases from ~/.ssh/config, each with what `ssh -G` says it resolves to:
+    // [{ alias, hostname, proxyjump, proxycommand }].
+    property var sshAliases: []
+
+    // Lists every plain Host alias in ~/.ssh/config and the files it includes, and
+    // runs `ssh -G` on each. That only reads the config; it connects nowhere.
+    function findSandboxHosts() {
+        const script = 'cd "$HOME/.ssh" 2>/dev/null || exit 0; set -- config; ' + 'for p in $(awk \'tolower($1)=="include"{for(i=2;i<=NF;i++)print $i}\' config 2>/dev/null); do ' + 'p=${p#\\"}; p=${p%\\"}; case $p in "~/"*) p="$HOME/${p#??}";; esac; ' + 'for f in $p; do [ -f "$f" ] && set -- "$@" "$f"; done; done; ' + 'for a in $(awk \'tolower($1)=="host"{for(i=2;i<=NF;i++)print $i}\' "$@" 2>/dev/null | grep -E \'^[A-Za-z0-9_][A-Za-z0-9._@:-]*$\' | sort -u); do ' + 'ssh -G -- "$a" 2>/dev/null | awk -v a="$a" \'{k=tolower($1)} k=="hostname"||k=="proxyjump"||k=="proxycommand"{$1=""; print a "\\t" k "\\t" substr($0,2)}\'; done';
+        runner.run(pathPrefix + "sh -c " + shellQuote(script), (exitCode, stdout) => {
+            const byAlias = {};
+            for (const line of stdout.split("\n")) {
+                const [alias, key, value] = line.split("\t");
+                if (alias && key) {
+                    byAlias[alias] = Object.assign(byAlias[alias] || {
+                        alias: alias
+                    }, {
+                        [key]: value || ""
+                    });
+                }
+            }
+            sshAliases = Object.values(byAlias);
+        });
+    }
+
+    // An alias that reaches this sandbox through its computer: either a
+    // ProxyCommand that runs `sbx ssh proxy NAME.sbx` over ssh to that computer,
+    // or a ProxyJump to that computer with HostName NAME.sbx.
+    function sandboxSshHost(sandbox) {
+        const remote = sandbox.host.replace(/^.*@/, "");
+        const target = sandbox.name + ".sbx";
+        const words = text => String(text || "").split(/[\s"']+/).map(word => word.replace(/^.*@/, ""));
+        // Two names for the same computer, e.g. aliases with the same HostName.
+        const address = name => (sshAliases.find(entry => entry.alias === name) || {}).hostname || name;
+        const isRemote = name => name === remote || address(name) === address(remote);
+        const found = sshAliases.find(entry => {
+            const proxy = words(entry.proxycommand);
+            if (proxy.includes("proxy") && proxy.includes(target) && proxy.some(isRemote)) {
+                return true;
+            }
+            const jumps = String(entry.proxyjump || "").split(",").map(jump => jump.replace(/^.*@/, "").replace(/:\d+$/, ""));
+            return jumps.some(isRemote) && entry.hostname === target;
+        });
+        return found ? found.alias : "";
     }
 
     function openInEditor(sandbox) {
@@ -509,6 +551,9 @@ PlasmoidItem {
     onDetailsVisibleChanged: {
         if (detailsVisible) {
             checkEditorSupport();
+            if (hasRemoteHosts) {
+                findSandboxHosts();
+            }
             // Retry failed lookups each time the popup is opened.
             const kept = {};
             for (const id in allocations) {
