@@ -43,6 +43,21 @@
         <entry name="sbxPath" type="String">
             <default>sbx</default>
         </entry>
+        <entry name="showLocal" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="remoteHosts" type="StringList">
+            <default></default>
+        </entry>
+        <entry name="addedHosts" type="StringList">
+            <default></default>
+        </entry>
+        <entry name="remoteSbxPath" type="String">
+            <default>sbx</default>
+        </entry>
+        <entry name="reuseSshConnections" type="Bool">
+            <default>true</default>
+        </entry>
         <entry name="sortOrder" type="String">
             <default>recent</default>
         </entry>

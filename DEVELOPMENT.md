@@ -40,6 +40,8 @@ journalctl --user -f -u plasma-plasmashell
 
 `tools/demo-sbx` stands in for `sbx` and reports three made-up sandboxes, two running and one stopped. Set the widget's **sbx program** setting to its full path, for example `/home/you/plasma-sbx-monitor/tools/demo-sbx`. Start, Stop and Remove pause for two seconds and change nothing. Clear the setting to go back to the real `sbx`.
 
+To try other computers without a second machine, add `localhost` as an SSH host (it needs key login to your own account) and set **sbx on other computers** to the full path of `tools/demo-sbx`.
+
 To see the "sbx not found" state, set **sbx program** to something that doesn't exist, such as `sbx-missing`.
 
 ## How allocation is read
@@ -54,6 +56,7 @@ To see the "sbx not found" state, set **sbx program** to something that doesn't 
 - **Disabled buttons don't show tooltips.** Action buttons keep `enabled` on and use their own `available` flag, with a `HoverHandler` for the tooltip.
 - **Radio buttons in menus need an action group.** A checkable `PlasmaExtras.MenuItem` draws a tick. For radio buttons, give it a `PlasmaCore.Action` in a `PlasmaCore.ActionGroup`, as the sort and filter menus do.
 - **Cards don't reorder under the pointer.** The popup sorts when it opens, and after a listing only while the pointer is outside it. The filter applies straight away.
+- **Commands on other computers are quoted twice.** `sbxCommand()` in `main.qml` quotes the remote command for the other computer's shell, runs it under `sh -c` there (the login shell may be fish), then quotes the whole thing again for this computer's shell.
 - **No hard-coded colours.** Use `Kirigami.Theme` roles, with alpha, so the widget follows the colour scheme.
 
 ## Checks

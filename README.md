@@ -13,6 +13,7 @@ A KDE Plasma 6 panel widget for [Docker Sandboxes](https://docs.docker.com/ai/sa
 - **Popup:** each sandbox's status, CPUs, memory, published ports, agent and workspace.
 - **Ports:** click a published port to open it in your browser. With more than three, **More** lists them all.
 - **Actions:** start, stop, open in your code editor (VS Code, Cursor, Zed and others, or your own command), open a terminal, or remove each sandbox (see [Actions](#actions)).
+- **Other computers:** also list sandboxes on other machines you reach over SSH, grouped by computer (see [Sandboxes on other computers](#sandboxes-on-other-computers)).
 - **Sort and filter:** sort by recently used, name, newest or oldest, with running sandboxes first. Filter to show only running or only stopped sandboxes. The popup says how many are hidden, with **Show all** to clear the filter. Both settings are remembered.
 - **Low overhead:** one `sbx ls --json` every 30 seconds, and it only redraws when something changes.
 
@@ -70,6 +71,10 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 | Panel appearance | When idle | Off | Hides the widget when no sandboxes are running. It reappears in panel edit mode |
 | Sandbox information | Refresh every | 30 seconds | Minimum 5 |
 | Sandbox information | CPU and memory | On | See below |
+| Computers | This computer | On | Show sandboxes on this computer |
+| Computers | Other computers | None | SSH hosts to check. Add them by hand, or find them in `~/.ssh/config`; only ticked hosts are checked |
+| Computers | sbx on other computers | `sbx` | Use a full path if a host cannot find it |
+| Computers | Connections | Keep open | Reuses one SSH connection per host between checks |
 | Programs | sbx program | `sbx` | Use a full path if Plasma cannot find it |
 | Programs | Code editor | VS Code | Or VSCodium, Cursor, Windsurf, Zed, or Custom. Picking one fills in the command below |
 | Programs | Code editor command | `code --remote ssh-remote+{host} {path}` | `{host}` becomes `NAME.sbx`, `{name}` the sandbox name and `{path}` its workspace |
@@ -92,6 +97,17 @@ Open in code editor needs the editor's command on your `PATH` (and for VS Code, 
 ```bash
 sbx setup ssh
 ```
+
+## Sandboxes on other computers
+
+The widget can list sandboxes on other machines, such as an always-on dev server, by running `sbx ls --json` there over SSH. Nothing needs installing on the other machine and no ports need opening.
+
+1. Make sure `ssh HOST` logs you in without any prompt: a key loaded in your SSH agent (or one without a passphrase), and the host's key already in `~/.ssh/known_hosts`. The widget never answers prompts; it reports the host as unreachable instead.
+2. In the widget's settings, under **Computers**, add the host (the name you use with `ssh`, including aliases from `~/.ssh/config`), or press **Find hosts in ~/.ssh/config** and tick the ones to check.
+
+Sandboxes on other computers are listed only, for now: start, stop, remove, terminal, code editor and ports work for this computer's sandboxes.
+
+To limit what the widget can do on each host, see [Securing remote hosts](docs/remote-hosts.md).
 
 ## How allocation is read
 
