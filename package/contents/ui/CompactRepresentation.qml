@@ -71,7 +71,15 @@ MouseArea {
         anchors.centerIn: parent
         maxHeight: compact.height
         icon: compact.monitor.errorText ? compact.errorIcon : ""
-        value: String(compact.monitor.runningCount)
-        valueColor: compact.monitor.errorText ? Kirigami.Theme.negativeTextColor : !compact.active ? Kirigami.Theme.disabledTextColor : Plasmoid.configuration.stripCustomColor ? Plasmoid.configuration.stripColor : Kirigami.Theme.positiveTextColor // qmllint disable missing-property
+        value: compact.monitor.stripParts.value
+        valueColor: compact.monitor.errorText ? Kirigami.Theme.negativeTextColor : value === "0" || !compact.active ? Kirigami.Theme.disabledTextColor : compact.runningColour
+        // One label and count per computer, a warning emblem for one that failed.
+        extras: compact.monitor.errorText ? [] : compact.monitor.stripParts.extras.map(part => ({
+                    label: part.label,
+                    value: part.value,
+                    icon: part.failed ? "emblem-warning" : "",
+                    valueColor: part.running ? compact.runningColour : Kirigami.Theme.disabledTextColor
+                }))
     }
+    readonly property color runningColour: Plasmoid.configuration.stripCustomColor ? Plasmoid.configuration.stripColor : Kirigami.Theme.positiveTextColor // qmllint disable missing-property
 }

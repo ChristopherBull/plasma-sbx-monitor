@@ -68,6 +68,7 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 | Panel appearance | Icon | Whale in a sandbox | Or Whale with a pulse, or the Docker folder from your icon theme (monochrome only) |
 | Panel appearance | Icon colours | Full colour, light or dark to suit the panel | Or full colour light, full colour dark, your colour scheme's colours, or monochrome in the panel's text colour |
 | Panel appearance | Count colour | Off | Text strip only. Off uses the colour scheme's "positive" colour |
+| Panel appearance | Strip counts | All computers together | With SSH hosts set up: or this computer plus other computers together (`SBX 1 SSH 2`), each computer (`SBX 1 cave-server 2`), or only the computers you tick |
 | Panel appearance | When idle | Off | Hides the widget when no sandboxes are running. It reappears in panel edit mode |
 | Sandbox information | Refresh every | 30 seconds | Minimum 5. Opening the popup also checks, unless the last check was in the past 10 seconds |
 | Sandbox information | CPU and memory | On | See below |
