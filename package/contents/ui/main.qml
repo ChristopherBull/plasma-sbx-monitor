@@ -87,6 +87,61 @@ PlasmoidItem {
     readonly property string installUrl: "https://docs.docker.com/ai/sandboxes/"
 
     readonly property int runningCount: sandboxes.filter(s => s.status === "running").length
+
+    // Short name for a computer in the panel strip: no user@ and no domain.
+    function shortHostName(host) {
+        const name = host.replace(/^.*@/, "");
+        return /^[0-9.]+$/.test(name) || name.includes(":") ? name : name.replace(/\..*$/, "");
+    }
+
+    function runningOn(hosts) {
+        return sandboxes.filter(s => s.status === "running" && hosts.includes(s.host)).length;
+    }
+
+    // What the panel strip shows after "SBX", by the stripCounts setting:
+    // { value, extras: [{ label, value, running, failed }] }. "SBX" itself shows the
+    // total, or this computer's count when other computers are shown separately.
+    readonly property var stripParts: {
+        // qmllint disable missing-property
+        const mode = hasRemoteHosts ? Plasmoid.configuration.stripCounts : "total";
+        const chosen = Plasmoid.configuration.stripHosts;
+        // qmllint enable missing-property
+        if (mode === "total") {
+            return {
+                value: String(runningCount),
+                extras: []
+            };
+        }
+        const local = showLocal ? String(runningOn([""])) : "";
+        if (mode === "remote") {
+            const n = runningOn(remoteHosts);
+            const failed = remoteHosts.length > 0 && remoteHosts.every(h => failedHosts.includes(h));
+            return {
+                value: local,
+                extras: [
+                    {
+                        label: i18nc("Panel strip label for sandboxes on other computers", "SSH"),
+                        value: String(n),
+                        running: n > 0,
+                        failed: failed
+                    }
+                ]
+            };
+        }
+        const shown = mode === "chosen" ? remoteHosts.filter(h => (chosen || []).includes(h)) : remoteHosts;
+        return {
+            value: local,
+            extras: shown.map(h => {
+                const n = runningOn([h]);
+                return {
+                    label: shortHostName(h),
+                    value: String(n),
+                    running: n > 0,
+                    failed: failedHosts.includes(h)
+                };
+            })
+        };
+    }
     readonly property string summary: {
         if (sbxMissing) {
             return i18n("sbx not found");

@@ -36,6 +36,12 @@
         <entry name="stripColor" type="Color">
             <default>#44ddaa</default>
         </entry>
+        <entry name="stripCounts" type="String">
+            <default>total</default>
+        </entry>
+        <entry name="stripHosts" type="StringList">
+            <default></default>
+        </entry>
         <entry name="hideWhenIdle" type="Bool">
             <default>false</default>
         </entry>
