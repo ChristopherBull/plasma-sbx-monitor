@@ -310,6 +310,9 @@ PlasmaExtras.Representation {
             spacing: Kirigami.Units.smallSpacing
             topMargin: Kirigami.Units.smallSpacing
             bottomMargin: Kirigami.Units.smallSpacing
+            // Create every card, even off screen. Otherwise contentHeight is an estimate
+            // that leaves out section headings, and the pinned height comes out short.
+            cacheBuffer: 100000
 
             // Grouped by `group`, not `host`: a section named "" gets no heading.
             section.property: full.grouped ? "group" : ""
