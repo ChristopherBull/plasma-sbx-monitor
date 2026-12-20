@@ -6,7 +6,7 @@ The widget checks other computers by running `sbx` on them over SSH, with your o
 
 - **No prompts:** every check uses `BatchMode=yes`, so SSH never asks for a password or passphrase and never accepts an unknown host key. A host that would prompt is shown as unreachable.
 - **Your SSH settings apply:** the widget doesn't change host key checking or anything else from `~/.ssh/config`. It only adds time limits (`ConnectTimeout`, `ServerAliveInterval` and an overall timeout).
-- **Nothing on by default:** no hosts are checked until you tick them. **Find hosts in ~/.ssh/config** only reads the names after `Host`; it doesn't connect anywhere or read `known_hosts`.
+- **Nothing on by default:** no hosts are checked until you tick them. **Find hosts in ~/.ssh/config** reads the names after `Host` and runs `ssh -G` on each. That connects nowhere, but it does run any `Match exec` commands in your config, as the popup does each time it opens while hosts are ticked.
 - **No command injection:** host names must be plain names (letters, digits, `.`, `_`, `-`, `@`, `:`) and are passed after `--`, so they can't become SSH options. Sandbox names and paths are quoted for the shell on both computers.
 - **Remote output is only text:** names, paths and errors from another computer are shown as plain text, never run or rendered as markup.
 - **Shared connections stay private:** with **Keep each SSH connection open** on, the connection's socket is in your private runtime folder (`$XDG_RUNTIME_DIR`) and closes a minute after the last check. Turn it off if you'd rather have no open connection between checks.
