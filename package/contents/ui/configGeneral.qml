@@ -16,6 +16,8 @@ KCM.SimpleKCM {
     property alias cfg_stripCustomColor: stripCustomColor.checked
     property alias cfg_stripColor: stripColor.color
     property alias cfg_hideWhenIdle: hideWhenIdle.checked
+    property string cfg_stripCounts
+    property var cfg_stripHosts: []
     property alias cfg_pollSeconds: pollSeconds.value
     property alias cfg_remotePollSeconds: remotePollSeconds.value
     property alias cfg_showResources: showResources.checked
@@ -418,6 +420,76 @@ KCM.SimpleKCM {
         }
         Hint {
             text: i18n("How the widget looks in the panel, here with two sandboxes running. Vertical panels always show the icon.")
+        }
+        QQC2.ComboBox {
+            id: stripCounts
+            Kirigami.FormData.label: i18n("Strip counts:")
+            visible: page.cfg_panelStyle === 1 && page.cfg_remoteHosts.length > 0
+            textRole: "text"
+            valueRole: "value"
+            model: [
+                {
+                    value: "total",
+                    text: i18n("All computers together")
+                },
+                {
+                    value: "remote",
+                    text: i18n("This computer, and other computers together")
+                },
+                {
+                    value: "each",
+                    text: i18n("Each computer")
+                },
+                {
+                    value: "chosen",
+                    text: i18n("This computer, and the ones ticked below")
+                }
+            ]
+            Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.cfg_stripCounts))
+            onActivated: page.cfg_stripCounts = currentValue
+        }
+        ColumnLayout {
+            visible: stripCounts.visible && page.cfg_stripCounts === "chosen"
+            Repeater {
+                model: page.cfg_remoteHosts
+                delegate: QQC2.CheckBox {
+                    required property string modelData
+                    text: modelData
+                    checked: page.cfg_stripHosts.includes(modelData)
+                    onToggled: page.cfg_stripHosts = checked ? page.cfg_stripHosts.concat([modelData]) : page.cfg_stripHosts.filter(h => h !== modelData)
+                }
+            }
+        }
+        // Example of the chosen counts, on a mock panel like the previews above.
+        Rectangle {
+            visible: stripCounts.visible && page.cfg_stripCounts !== "total"
+            implicitWidth: countsPreview.implicitWidth + Kirigami.Units.largeSpacing * 2
+            implicitHeight: Kirigami.Units.gridUnit * 2
+            radius: Kirigami.Units.smallSpacing
+            Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
+            Kirigami.Theme.inherit: false
+            color: Kirigami.Theme.backgroundColor
+            Accessible.ignored: true
+
+            StripPill {
+                id: countsPreview
+                readonly property color running: stripCustomColor.checked ? stripColor.color : Kirigami.Theme.positiveTextColor
+                readonly property var names: (page.cfg_stripCounts === "chosen" ? page.cfg_remoteHosts.filter(h => page.cfg_stripHosts.includes(h)) : page.cfg_remoteHosts).map(h => h.replace(/^.*@/, "")).map(h => /^[0-9.]+$/.test(h) || h.includes(":") ? h : h.replace(/\..*$/, ""))
+                anchors.centerIn: parent
+                value: "1"
+                valueColor: running
+                extras: page.cfg_stripCounts === "remote" ? [
+                    {
+                        label: i18nc("Panel strip label for sandboxes on other computers", "SSH"),
+                        value: "2",
+                        valueColor: running
+                    }
+                ] : names.map((name, index) => ({
+                            label: name,
+                            value: String(index === 0 ? 2 : 0),
+                            valueColor: index === 0 ? running : Kirigami.Theme.disabledTextColor
+                        }))
+            }
         }
         QQC2.ComboBox {
             id: iconDesign
