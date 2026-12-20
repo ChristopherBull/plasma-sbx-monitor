@@ -203,8 +203,8 @@ KCM.SimpleKCM {
     function hostChildren(host) {
         const check = hostChecks[host] || {};
         const entries = sandboxEntries.filter(entry => sameComputer(entry.via, host));
-        const tagOf = entry => entry.kind === "proxy" ? i18n("sbx proxy") : i18n("jump");
-        const routeOf = entry => entry.kind === "proxy" ? i18n("Your SSH host %1 runs \"sbx ssh proxy %2\" on %3. The code editor opens the sandbox through it.", entry.alias, entry.target, host) : i18n("Your SSH host %1 jumps through %3 to %2. The code editor opens the sandbox through it.", entry.alias, entry.target, host);
+        const tagOf = entry => i18n("ProxyCommand");
+        const routeOf = entry => i18n("Your SSH host %1 has a ProxyCommand that connects to %3 and runs \"sbx ssh proxy %2\" there, which passes SSH to that sandbox. The code editor opens the sandbox through it.", entry.alias, entry.target, host);
         const rows = [];
         for (const name of check.names || []) {
             const entry = entries.find(e => e.target === name + ".sbx");
@@ -321,14 +321,14 @@ KCM.SimpleKCM {
             const all = Object.values(entries);
             const words = text => String(text || "").split(/[\s"']+/).map(word => word.replace(/^.*@/, ""));
             const jumps = entry => String(entry.proxyjump || "").split(",").filter(Boolean).map(jump => jump.replace(/^.*@/, "").replace(/:\d+$/, ""));
-            // An entry that reaches a sandbox rather than a computer: sbx's proxy run
-            // over ssh, or a jump to a NAME.sbx host. Returns the computer it goes through.
+            // An entry that reaches a sandbox rather than a computer: a ProxyCommand
+            // running sbx's SSH proxy over ssh. Returns the computer it goes through.
             const sandboxVia = entry => {
                 const proxy = words(entry.proxycommand);
                 if (proxy.includes("proxy") && proxy.some(word => /\.sbx$/.test(word))) {
                     return proxy.find(word => entries[word] && word !== entry.alias) || "?";
                 }
-                return /\.sbx$/.test(entry.hostname || "") && jumps(entry).length > 0 ? jumps(entry)[0] : "";
+                return "";
             };
             const sandboxes = {};
             const computers = [];
@@ -348,8 +348,7 @@ KCM.SimpleKCM {
             page.sandboxEntries = all.filter(entry => sandboxVia(entry)).map(entry => ({
                         alias: entry.alias,
                         via: sandboxVia(entry),
-                        target: words(entry.proxycommand).find(word => /\.sbx$/.test(word)) || entry.hostname,
-                        kind: words(entry.proxycommand).includes("proxy") ? "proxy" : "jump"
+                        target: words(entry.proxycommand).find(word => /\.sbx$/.test(word)) || entry.hostname
                     }));
             // Per computer: what it is reached through, and which computers jump through it.
             const notes = {};
