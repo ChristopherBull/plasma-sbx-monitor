@@ -17,6 +17,7 @@ KCM.SimpleKCM {
     property alias cfg_stripColor: stripColor.color
     property alias cfg_hideWhenIdle: hideWhenIdle.checked
     property alias cfg_pollSeconds: pollSeconds.value
+    property alias cfg_remotePollSeconds: remotePollSeconds.value
     property alias cfg_showResources: showResources.checked
     property alias cfg_sbxPath: sbxPath.text
     property alias cfg_terminalCommand: terminalCommand.text
@@ -303,7 +304,7 @@ KCM.SimpleKCM {
             }
         }
         Hint {
-            text: i18n("How often the widget checks which sandboxes exist and whether they are running.")
+            text: i18n("How often the widget checks which sandboxes on this computer exist and whether they are running. Opening the popup also checks, unless the last check was in the past 10 seconds.")
         }
         QQC2.CheckBox {
             id: showResources
@@ -392,6 +393,21 @@ KCM.SimpleKCM {
         }
         Hint {
             text: i18n("SSH key login only; password login is not supported. Connect once with \"ssh HOST\" in a terminal first.")
+        }
+        RowLayout {
+            Kirigami.FormData.label: i18n("Check other computers every:")
+            QQC2.SpinBox {
+                id: remotePollSeconds
+                from: 10
+                to: 3600
+                stepSize: 10
+            }
+            QQC2.Label {
+                text: i18np("second", "seconds", remotePollSeconds.value)
+            }
+        }
+        Hint {
+            text: i18n("Each check is one SSH connection, or a message on the open one.")
         }
         QQC2.TextField {
             id: remoteSbxPath
