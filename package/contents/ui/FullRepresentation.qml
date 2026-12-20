@@ -521,15 +521,17 @@ PlasmaExtras.Representation {
                         }
                         ActionButton {
                             iconName: "code-context"
-                            available: !item.isRemote && item.isRunning && !item.busyState && full.monitor.editorProgram !== "" && full.monitor.editorAvailable && (full.monitor.sshReady || !full.monitor.editorNeedsSsh)
-                            tip: item.isRemote ? item.remoteTip : full.monitor.editorProgram === "" ? i18n("No code editor is set in this widget's settings") : !full.monitor.editorAvailable ? i18n("The code editor program \"%1\" was not found", full.monitor.editorProgram) : full.monitor.editorNeedsSsh && !full.monitor.sshReady ? i18n("SSH to sandboxes is not set up. Run: sbx setup ssh") : !item.isRunning ? i18n("Start %1 to open it in your code editor", item.modelData.name) : item.busyState ? "" : i18n("Open %1 in your code editor", item.modelData.name)
+                            // `sbx setup ssh` on this computer only matters for its own sandboxes.
+                            readonly property bool sshReady: item.isRemote || full.monitor.sshReady || !full.monitor.editorNeedsSsh
+                            available: item.isRunning && !item.busyState && full.monitor.editorProgram !== "" && full.monitor.editorAvailable && sshReady
+                            tip: full.monitor.editorProgram === "" ? i18n("No code editor is set in this widget's settings") : !full.monitor.editorAvailable ? i18n("The code editor program \"%1\" was not found", full.monitor.editorProgram) : !sshReady ? i18n("SSH to sandboxes is not set up. Run: sbx setup ssh") : !item.isRunning ? i18n("Start %1 to open it in your code editor", item.modelData.name) : item.busyState ? "" : item.isRemote && full.monitor.editorHost(item.modelData) === item.modelData.host ? i18n("Open %1's workspace on %2 in your code editor", item.modelData.name, item.modelData.host) : i18n("Open %1 in your code editor", item.modelData.name)
                             onTriggered: full.monitor.openInEditor(item.modelData)
                         }
                         ActionButton {
                             // Monochrome terminal action icon; "utilities-terminal" is a colourful app icon.
                             iconName: "dialog-scripts"
-                            available: !item.isRemote && item.isRunning && !item.busyState
-                            tip: item.isRemote ? item.remoteTip : !item.isRunning ? i18n("Start %1 to open a terminal in it", item.modelData.name) : item.busyState ? "" : i18n("Open a terminal in %1", item.modelData.name)
+                            available: item.isRunning && !item.busyState
+                            tip: !item.isRunning ? i18n("Start %1 to open a terminal in it", item.modelData.name) : item.busyState ? "" : item.isRemote ? i18n("Open a terminal in %1 on %2", item.modelData.name, item.modelData.host) : i18n("Open a terminal in %1", item.modelData.name)
                             onTriggered: full.monitor.openTerminal(item.modelData)
                         }
                         // Overflow menu: Remove now, more actions later.

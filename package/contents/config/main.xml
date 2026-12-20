@@ -45,6 +45,12 @@
         <entry name="editorCommand" type="String">
             <default>code --remote ssh-remote+{host} {path}</default>
         </entry>
+        <entry name="remoteEditorTarget" type="String">
+            <default>host</default>
+        </entry>
+        <entry name="remoteSandboxHost" type="String">
+            <default>{name}.{remote}.sbx</default>
+        </entry>
         <entry name="sbxPath" type="String">
             <default>sbx</default>
         </entry>
