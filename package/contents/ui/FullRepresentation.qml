@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
+import org.kde.ksvg as KSvg
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.extras as PlasmaExtras
@@ -316,10 +317,10 @@ PlasmaExtras.Representation {
 
             // Grouped by `group`, not `host`: a section named "" gets no heading.
             section.property: full.grouped ? "group" : ""
-            section.delegate: PlasmaExtras.ListSectionHeader {
+            section.delegate: ComputerHeading {
                 required property string section
                 width: ListView.view.width
-                text: section === "local" ? full.monitor.hostLabel("") : section.replace(/^ssh:/, "")
+                host: section === "local" ? "" : section.replace(/^ssh:/, "")
             }
 
             // Computers that could not be checked, each with its reason. The rest of
@@ -529,8 +530,7 @@ PlasmaExtras.Representation {
                             onTriggered: full.monitor.openInEditor(item.modelData)
                         }
                         ActionButton {
-                            // Monochrome terminal action icon; "utilities-terminal" is a colourful app icon.
-                            iconName: "dialog-scripts"
+                            iconSource: full.terminalIcon
                             available: item.isRunning && !item.busyState
                             tip: !item.isRunning ? i18n("Start %1 to open a terminal in it", item.modelData.name) : item.busyState ? "" : item.isRemote ? i18n("Open a terminal in %1 on %2", item.modelData.name, item.modelData.host) : i18n("Open a terminal in %1", item.modelData.name)
                             onTriggered: full.monitor.openTerminal(item.modelData)
@@ -883,11 +883,62 @@ PlasmaExtras.Representation {
         }
     }
 
+    // Bundled so the prompt always reads ">_", whatever the icon theme draws.
+    readonly property url terminalIcon: Qt.resolvedUrl("../icons/terminal-symbolic.svg")
+
+    // A computer's heading in the list, styled like PlasmaExtras.ListSectionHeader,
+    // with an icon for this computer or a remote one, and a terminal button for remotes.
+    component ComputerHeading: PlasmaComponents.ItemDelegate {
+        id: heading
+        property string host
+
+        hoverEnabled: false
+        activeFocusOnTab: false
+        background: null
+        topPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
+
+        contentItem: RowLayout {
+            id: headingRow
+            spacing: Kirigami.Units.smallSpacing
+
+            Kirigami.Icon {
+                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                opacity: 0.75
+                source: heading.host ? "network-server-symbolic" : "computer-symbolic"
+            }
+            Kirigami.Heading {
+                Layout.maximumWidth: headingRow.width
+                Layout.alignment: Qt.AlignVCenter
+                opacity: 0.75
+                level: 5
+                type: Kirigami.Heading.Primary
+                font.weight: Font.Bold
+                text: full.monitor.hostLabel(heading.host)
+                elide: Text.ElideRight
+            }
+            KSvg.SvgItem {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                Layout.leftMargin: Kirigami.Units.smallSpacing
+                imagePath: "widgets/line"
+                elementId: "horizontal-line"
+            }
+            ActionButton {
+                visible: heading.host !== ""
+                iconSource: full.terminalIcon
+                tip: i18n("Open a terminal on %1", heading.host)
+                onTriggered: full.monitor.openHostTerminal(heading.host)
+            }
+        }
+    }
+
     // A flat icon button. The tooltip sits on a wrapper so it also shows while the
     // button is disabled, explaining why. Danger buttons turn red on hover.
     component ActionButton: Item {
         id: actionButton
         property string iconName
+        property url iconSource
         property string tip
         property bool danger: false
         // Not `enabled`: disabling this wrapper would also disable the tooltip's hover.
@@ -902,6 +953,7 @@ PlasmaExtras.Representation {
             anchors.fill: parent
             enabled: actionButton.available
             icon.name: actionButton.iconName
+            icon.source: actionButton.iconSource
             icon.color: actionButton.danger && hovered ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
             display: PlasmaComponents.AbstractButton.IconOnly
             text: actionButton.tip
