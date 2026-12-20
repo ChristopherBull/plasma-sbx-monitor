@@ -12,7 +12,7 @@
         "Id": "net.chrisbull.sbxmonitor",
         "License": "MIT",
         "Name": "Docker Sandboxes",
-        "Version": "1.9.2",
+        "Version": "1.9.3",
         "Website": "https://github.com/ChristopherBull/plasma-sbx-monitor"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
