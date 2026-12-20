@@ -12,7 +12,9 @@ Notes for working on the widget. For installing and using it, see the [README](R
 | `package/contents/ui/PanelIcon.qml` | Panel icon: picks the design and its light, dark or monochrome version |
 | `package/contents/ui/StripPill.qml` | Summary strip, shared by the panel and the settings preview |
 | `package/contents/ui/FullRepresentation.qml` | Popup: sandbox cards and actions |
-| `package/contents/ui/configGeneral.qml` | Settings page, with a preview of each panel style |
+| `package/contents/config/config.qml` | Settings pages: Appearance, Sandboxes, Other computers, Programs |
+| `package/contents/ui/config*.qml` | One file per settings page. Appearance previews each panel style |
+| `package/contents/ui/ConfigPage.qml` | Base for the settings pages: declares every setting, as Plasma expects |
 | `package/contents/config/main.xml` | Settings and their defaults |
 | `package/contents/icons/` | Bundled icons: each design in light, dark, theme and monochrome (`-symbolic`) versions |
 | `tools/demo-sbx` | Fake `sbx` for testing and screenshots |
