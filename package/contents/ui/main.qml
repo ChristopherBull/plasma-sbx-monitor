@@ -470,8 +470,7 @@ PlasmoidItem {
 
     // Runs an sbx action for one sandbox, then refreshes the list straight away.
     function runAction(sandbox, state, args, seconds) {
-        // Only sandboxes on this computer can be started, stopped or removed for now.
-        if (busy[sandbox.key] || sandbox.host) {
+        if (busy[sandbox.key] || (sandbox.host && !validHost(sandbox.host))) {
             return;
         }
         busy = setEntry(busy, sandbox.key, state);

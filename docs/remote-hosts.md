@@ -42,7 +42,7 @@ Give the widget its own SSH key, and on the other computer allow that key to run
        ForwardAgent no
    ```
 
-With this key, **CPU and memory** shows "Allocation unavailable" for that computer's sandboxes, since the key can't run anything else.
+With this key, that computer's sandboxes can only be listed: **CPU and memory** shows "Allocation unavailable", and Start, Stop and Remove only list again, since the key can't run anything else.
 
 ### General SSH hardening
 
