@@ -522,7 +522,7 @@ PlasmaExtras.Representation {
                             Layout.fillWidth: true
                         }
                         ActionButton {
-                            iconName: "code-context"
+                            iconSource: full.codeIcon
                             // `sbx setup ssh` on this computer only matters for its own sandboxes.
                             readonly property bool sshReady: item.isRemote || full.monitor.sshReady || !full.monitor.editorNeedsSsh
                             available: item.isRunning && !item.busyState && full.monitor.editorProgram !== "" && full.monitor.editorAvailable && sshReady
@@ -883,8 +883,9 @@ PlasmaExtras.Representation {
         }
     }
 
-    // Bundled so the prompt always reads ">_", whatever the icon theme draws.
+    // Bundled so they look the same whatever the icon theme draws.
     readonly property url terminalIcon: Qt.resolvedUrl("../icons/terminal-symbolic.svg")
+    readonly property url codeIcon: Qt.resolvedUrl("../icons/code-symbolic.svg")
 
     // A computer's heading in the list, styled like PlasmaExtras.ListSectionHeader,
     // with an icon for this computer or a remote one, and a terminal button for remotes.
