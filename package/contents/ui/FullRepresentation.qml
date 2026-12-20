@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
+import QtQuick.Window
 import org.kde.kirigami as Kirigami
 import org.kde.ksvg as KSvg
 import org.kde.plasma.core as PlasmaCore
@@ -29,8 +30,10 @@ PlasmaExtras.Representation {
     readonly property int contentFitHeight: {
         const head = (header ? header.implicitHeight : 0) + (footer && footer.visible ? footer.implicitHeight : 0);
         const body = list.count > 0 ? list.contentHeight + list.topMargin + list.bottomMargin : Kirigami.Units.gridUnit * 12;
-        return Math.max(Kirigami.Units.gridUnit * 8, Math.min(Kirigami.Units.gridUnit * 30, head + body));
+        return Math.max(Kirigami.Units.gridUnit * 8, Math.min(heightCap, head + body));
     }
+    // Up to three quarters of the screen, and never less than 30 grid units.
+    readonly property int heightCap: Math.max(Kirigami.Units.gridUnit * 30, Math.round(Screen.height * 0.75))
     // The popup passes each limit to the compositor as soon as it changes. If the minimum
     // ever overtakes the maximum, even briefly, the window can keep its old height and the
     // list gets a scrollbar. So raise the maximum first when growing, and lower the minimum
