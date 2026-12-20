@@ -80,8 +80,6 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 | Programs | sbx program | `sbx` | Use a full path if Plasma cannot find it |
 | Programs | Code editor | VS Code | Or VSCodium, Cursor, Windsurf, Zed, or Custom. Picking one fills in the command below |
 | Programs | Code editor command | `code --remote ssh-remote+{host} {path}` | `{host}` becomes `NAME.sbx`, `{name}` the sandbox name and `{path}` its workspace |
-| Programs | Code editor, other computers | Workspace folder on that computer | Or inside the sandbox, which needs an SSH config entry (see [Sandboxes on other computers](#sandboxes-on-other-computers)) |
-| Programs | Sandbox SSH host | `{name}.{remote}.sbx` | Only for **Open inside the sandbox** |
 | Programs | Terminal command | Empty | Empty uses the terminal chosen in System Settings, run as `TERMINAL -e`. Otherwise give a command that the shell command is appended to, such as `kitty` or `gnome-terminal --` |
 
 ## Actions
@@ -109,18 +107,18 @@ The widget can list sandboxes on other machines, such as an always-on dev server
 1. Make sure `ssh HOST` logs you in without any prompt: a key loaded in your SSH agent (or one without a passphrase), and the host's key already in `~/.ssh/known_hosts`. The widget never answers prompts; it reports the host as unreachable instead.
 2. In the widget's settings, under **Computers**, add the host (the name you use with `ssh`, including aliases from `~/.ssh/config`), or press **Find hosts in ~/.ssh/config** and tick the ones to check.
 
-**Terminal** opens a shell in a sandbox on another computer through `ssh -t`. **Open in code editor** opens the sandbox's workspace folder on that computer by default (for VS Code, through Remote - SSH to the computer). Start, stop, remove and ports work only for this computer's sandboxes for now.
+**Terminal** opens a shell in a sandbox on another computer through `ssh -t`. **Open in code editor** opens the sandbox in your editor through an SSH host from your `~/.ssh/config` that reaches it: one whose ProxyCommand runs `sbx ssh proxy NAME.sbx` over SSH to that computer, or whose ProxyJump is that computer with HostName `NAME.sbx`. Without one, it opens the workspace folder on that computer instead. Start, stop, remove and ports work only for this computer's sandboxes for now.
 
-To open the editor inside the sandbox instead, set **Code editor, other computers** to **Open inside the sandbox**, and add an entry like this to `~/.ssh/config` for each computer (here `dev-server`), so that `NAME.dev-server.sbx` reaches sandbox `NAME` through that computer's `sbx`:
+An entry like this one, for sandbox `my-sandbox` on `dev-server`, is found automatically:
 
 ```text
-Host *.dev-server.sbx
+Host dev-sandbox
     User _default_user_
-    ProxyCommand ssh dev-server 'sh -c "n=%n; exec sbx ssh proxy \${n%%.dev-server.sbx}.sbx"'
+    ProxyCommand ssh -T dev-server "sbx ssh proxy my-sandbox.sbx"
     IdentityAgent none
     IdentitiesOnly yes
-    UserKnownHostsFile ~/.ssh/sbx_remote_known_hosts
-    StrictHostKeyChecking accept-new
+    HostKeyAlias my-sandbox.sbx
+    UserKnownHostsFile ~/.ssh/known_hosts.dev-sbx
 ```
 
 To limit what the widget can do on each host, see [Securing remote hosts](docs/remote-hosts.md).

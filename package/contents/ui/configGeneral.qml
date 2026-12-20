@@ -29,8 +29,6 @@ KCM.SimpleKCM {
     property var cfg_addedHosts: []
     property alias cfg_remoteSbxPath: remoteSbxPath.text
     property alias cfg_reuseSshConnections: reuseSsh.checked
-    property string cfg_remoteEditorTarget
-    property alias cfg_remoteSandboxHost: remoteSandboxHost.text
     // Sort and filter are chosen from the popup's header, not on this page.
     property string cfg_sortOrder
     property bool cfg_runningFirst
@@ -632,35 +630,6 @@ KCM.SimpleKCM {
         }
         Hint {
             text: i18n("Used by the code editor button. Pick an editor to fill in its command, or choose Custom and type your own. {host} becomes the sandbox's SSH host (NAME.sbx), {name} its name and {path} its workspace folder. Editors that connect over SSH need \"sbx setup ssh\" run once.")
-        }
-        QQC2.ComboBox {
-            id: remoteEditorTarget
-            Kirigami.FormData.label: i18n("Code editor, other computers:")
-            visible: page.cfg_remoteHosts.length > 0
-            textRole: "text"
-            valueRole: "value"
-            model: [
-                {
-                    text: i18n("Open the workspace folder on that computer"),
-                    value: "host"
-                },
-                {
-                    text: i18n("Open inside the sandbox"),
-                    value: "sandbox"
-                }
-            ]
-            Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.cfg_remoteEditorTarget))
-            onActivated: page.cfg_remoteEditorTarget = currentValue
-        }
-        QQC2.TextField {
-            id: remoteSandboxHost
-            Kirigami.FormData.label: i18n("Sandbox SSH host:")
-            visible: page.cfg_remoteHosts.length > 0 && page.cfg_remoteEditorTarget === "sandbox"
-            placeholderText: "{name}.{remote}.sbx"
-        }
-        Hint {
-            visible: remoteSandboxHost.visible
-            text: i18n("Needs an entry in ~/.ssh/config; see the README. {name} is the sandbox, {remote} the computer.")
         }
         QQC2.TextField {
             id: terminalCommand
