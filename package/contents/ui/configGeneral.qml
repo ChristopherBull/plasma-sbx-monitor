@@ -5,6 +5,7 @@ import org.kde.kcmutils as KCM
 import org.kde.kirigami as Kirigami
 import org.kde.kquickcontrols as KQuickControls
 import org.kde.plasma.components as PlasmaComponents
+import org.kde.plasma.plasma5support as Plasma5Support
 
 KCM.SimpleKCM {
     id: page
@@ -20,6 +21,11 @@ KCM.SimpleKCM {
     property alias cfg_sbxPath: sbxPath.text
     property alias cfg_terminalCommand: terminalCommand.text
     property alias cfg_editorCommand: editorCommand.text
+    property alias cfg_showLocal: showLocal.checked
+    property var cfg_remoteHosts: []
+    property var cfg_addedHosts: []
+    property alias cfg_remoteSbxPath: remoteSbxPath.text
+    property alias cfg_reuseSshConnections: reuseSsh.checked
     // Sort and filter are chosen from the popup's header, not on this page.
     property string cfg_sortOrder
     property bool cfg_runningFirst
@@ -110,6 +116,41 @@ KCM.SimpleKCM {
         const custom = editorPresets.length - 1;
         const match = editorPresets.findIndex((preset, index) => index < custom && preset.command === editorCommand.text.trim());
         editorChoice.currentIndex = customEditorChosen || match < 0 ? custom : match;
+    }
+
+    // Host aliases from ~/.ssh/config, once looked for; null until then.
+    property var foundHosts: null
+    readonly property var offeredHosts: {
+        const all = [];
+        for (const host of cfg_remoteHosts.concat(cfg_addedHosts, foundHosts || [])) {
+            if (!all.includes(host)) {
+                all.push(host);
+            }
+        }
+        return all;
+    }
+
+    // Lists the names after "Host" in ~/.ssh/config and the files it includes.
+    // Nothing is connected to, and known_hosts is not read.
+    function findHosts() {
+        const script = 'cd "$HOME/.ssh" 2>/dev/null || exit 0; set -- config; ' + 'for p in $(awk \'tolower($1)=="include"{for(i=2;i<=NF;i++)print $i}\' config 2>/dev/null); do ' + 'case $p in "~/"*) p="$HOME/${p#??}";; esac; ' + 'for f in $p; do [ -f "$f" ] && set -- "$@" "$f"; done; done; ' + 'awk \'tolower($1)=="host"{for(i=2;i<=NF;i++)print $i}\' "$@" 2>/dev/null';
+        hostFinder.connectSource("sh -c " + "'" + script.replace(/'/g, "'\\''") + "'");
+    }
+
+    Plasma5Support.DataSource {
+        id: hostFinder
+        engine: "executable"
+        onNewData: (source, data) => {
+            disconnectSource(source);
+            const found = [];
+            for (const name of String(data["stdout"] || "").split(/\s+/)) {
+                // Skip patterns, negations and the sbx sandboxes' own entries.
+                if (/^[A-Za-z0-9_][A-Za-z0-9._@:-]*$/.test(name) && !/\.sbx$/.test(name) && !found.includes(name)) {
+                    found.push(name);
+                }
+            }
+            page.foundHosts = found.sort();
+        }
     }
 
     // The settings page's own colours, for the preview outlines.
@@ -271,6 +312,102 @@ KCM.SimpleKCM {
         }
         Hint {
             text: i18n("Checked inside each running sandbox, only while the popup is open.")
+        }
+
+        Item {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Computers")
+        }
+        QQC2.CheckBox {
+            id: showLocal
+            Kirigami.FormData.label: i18n("This computer:")
+            text: i18n("Show sandboxes running on this computer")
+        }
+        // Every host to offer: ticked ones, ones added by hand, and ones found in
+        // ~/.ssh/config. Only ticked hosts are checked.
+        ColumnLayout {
+            Kirigami.FormData.label: i18n("Other computers:")
+            Kirigami.FormData.buddyFor: hostField
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 20
+            spacing: Kirigami.Units.smallSpacing
+
+            Repeater {
+                model: page.offeredHosts
+                delegate: RowLayout {
+                    id: hostRow
+                    required property string modelData
+                    readonly property bool added: page.cfg_addedHosts.includes(modelData)
+                    QQC2.CheckBox {
+                        Layout.fillWidth: true
+                        text: hostRow.modelData
+                        checked: page.cfg_remoteHosts.includes(hostRow.modelData)
+                        onToggled: page.cfg_remoteHosts = checked ? page.cfg_remoteHosts.concat([hostRow.modelData]) : page.cfg_remoteHosts.filter(h => h !== hostRow.modelData)
+                    }
+                    QQC2.ToolButton {
+                        visible: hostRow.added
+                        icon.name: "list-remove"
+                        text: i18n("Remove %1 from the list", hostRow.modelData)
+                        display: QQC2.AbstractButton.IconOnly
+                        QQC2.ToolTip.text: text
+                        QQC2.ToolTip.visible: hovered
+                        onClicked: {
+                            page.cfg_addedHosts = page.cfg_addedHosts.filter(h => h !== hostRow.modelData);
+                            page.cfg_remoteHosts = page.cfg_remoteHosts.filter(h => h !== hostRow.modelData);
+                        }
+                    }
+                }
+            }
+            RowLayout {
+                QQC2.TextField {
+                    id: hostField
+                    Layout.fillWidth: true
+                    placeholderText: i18n("SSH host, e.g. dev-server")
+                    validator: RegularExpressionValidator {
+                        regularExpression: /[A-Za-z0-9_][A-Za-z0-9._@:-]*/
+                    }
+                    onAccepted: addButton.clicked()
+                }
+                QQC2.Button {
+                    id: addButton
+                    icon.name: "list-add"
+                    text: i18n("Add")
+                    enabled: hostField.acceptableInput
+                    onClicked: {
+                        const host = hostField.text.trim();
+                        if (!page.cfg_addedHosts.includes(host)) {
+                            page.cfg_addedHosts = page.cfg_addedHosts.concat([host]);
+                        }
+                        if (!page.cfg_remoteHosts.includes(host)) {
+                            page.cfg_remoteHosts = page.cfg_remoteHosts.concat([host]);
+                        }
+                        hostField.clear();
+                    }
+                }
+            }
+            QQC2.Button {
+                icon.name: "edit-find"
+                text: page.foundHosts === null ? i18n("Find hosts in ~/.ssh/config") : i18np("Found %1 host in ~/.ssh/config", "Found %1 hosts in ~/.ssh/config", page.foundHosts.length)
+                onClicked: page.findHosts()
+            }
+        }
+        Hint {
+            text: i18n("Ticked hosts are checked with \"sbx ls --json\" over SSH, using your SSH settings. Each must let you log in with a key and no prompts, and be in your known hosts already: connect once with \"ssh HOST\" in a terminal first. Finding hosts only reads the names after \"Host\" in your SSH config, skipping patterns; none are ticked until you tick them. See the README for ways to limit what the widget can do on each host.")
+        }
+        QQC2.TextField {
+            id: remoteSbxPath
+            Kirigami.FormData.label: i18n("sbx on other computers:")
+            placeholderText: "sbx"
+        }
+        Hint {
+            text: i18n("Leave as \"sbx\" unless an SSH host says it cannot find it; then give the full path that \"type -p sbx\" prints on that computer.")
+        }
+        QQC2.CheckBox {
+            id: reuseSsh
+            Kirigami.FormData.label: i18n("Connections:")
+            text: i18n("Keep each SSH connection open between checks")
+        }
+        Hint {
+            text: i18n("Makes each check quicker and lighter. The connection closes a minute after the last check.")
         }
 
         Item {

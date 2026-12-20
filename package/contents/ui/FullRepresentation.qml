@@ -78,7 +78,7 @@ PlasmaExtras.Representation {
     onRunningFirstChanged: reorder()
 
     function reorder() {
-        order = monitor.sortedNames(monitor.sandboxes);
+        order = monitor.sortedKeys(monitor.sandboxes);
     }
 
     Connections {
@@ -94,14 +94,21 @@ PlasmaExtras.Representation {
         id: pointer
     }
 
+    // Grouped by computer, in the order of the settings, then sorted within each.
     readonly property var ordered: {
-        const byName = {};
+        const byKey = {};
         for (const s of monitor.sandboxes) {
-            byName[s.name] = s;
+            byKey[s.key] = s;
         }
-        const known = order.filter(name => byName[name]).map(name => byName[name]);
-        return known.concat(monitor.sandboxes.filter(s => !order.includes(s.name)));
+        const known = order.filter(key => byKey[key]).map(key => byKey[key]);
+        const all = known.concat(monitor.sandboxes.filter(s => !order.includes(s.key)));
+        if (!grouped) {
+            return all;
+        }
+        return monitor.hosts.reduce((list, host) => list.concat(all.filter(s => s.host === host)), []);
     }
+    // Cards are grouped under a heading per computer once any SSH host is set up.
+    readonly property bool grouped: monitor.hasRemoteHosts
     readonly property var shown: statusFilter === "running" ? ordered.filter(s => s.status === "running") : statusFilter === "stopped" ? ordered.filter(s => s.status !== "running") : ordered
     readonly property int hiddenCount: monitor.sandboxes.length - shown.length
     readonly property int stoppedCount: monitor.sandboxes.length - monitor.runningCount
@@ -304,13 +311,60 @@ PlasmaExtras.Representation {
             topMargin: Kirigami.Units.smallSpacing
             bottomMargin: Kirigami.Units.smallSpacing
 
+            // Grouped by `group`, not `host`: a section named "" gets no heading.
+            section.property: full.grouped ? "group" : ""
+            section.delegate: PlasmaExtras.ListSectionHeader {
+                required property string section
+                width: ListView.view.width
+                text: section === "local" ? full.monitor.hostLabel("") : section.replace(/^ssh:/, "")
+            }
+
+            // Computers that could not be checked, each with its reason. The rest of
+            // the list still shows.
+            header: ColumnLayout {
+                width: ListView.view.width
+                spacing: 0
+                visible: !full.monitor.errorText && full.monitor.failedHosts.length > 0
+                height: visible ? implicitHeight : 0
+
+                Repeater {
+                    model: full.monitor.errorText ? [] : full.monitor.failedHosts
+                    delegate: RowLayout {
+                        id: failure
+                        required property string modelData
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Kirigami.Units.largeSpacing
+                        Layout.rightMargin: Kirigami.Units.largeSpacing
+                        Layout.topMargin: Kirigami.Units.smallSpacing
+                        Kirigami.Icon {
+                            Layout.alignment: Qt.AlignTop
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                            source: "dialog-warning"
+                        }
+                        PlasmaComponents.Label {
+                            Layout.fillWidth: true
+                            text: i18n("%1: %2", full.monitor.hostLabel(failure.modelData), (full.monitor.hostStates[failure.modelData] || {}).errorText || "")
+                            textFormat: Text.PlainText
+                            font: Kirigami.Theme.smallFont
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 3
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
+            }
+
             delegate: PlasmaComponents.ItemDelegate {
                 id: item
                 required property var modelData
                 readonly property bool isRunning: modelData.status === "running"
                 readonly property bool isStopped: !isRunning && modelData.status !== ""
-                readonly property string busyState: full.monitor.busy[modelData.name] || ""
-                readonly property string actionError: full.monitor.actionErrors[modelData.name] || ""
+                readonly property string busyState: full.monitor.busy[modelData.key] || ""
+                readonly property string actionError: full.monitor.actionErrors[modelData.key] || ""
+                // On another computer: listed only, for now.
+                readonly property bool isRemote: modelData.host !== ""
+                readonly property string remoteTip: i18n("Not available yet for sandboxes on other computers")
                 property bool confirmingRemove: false
 
                 width: ListView.view.width
@@ -407,6 +461,8 @@ PlasmaExtras.Representation {
                                     required property var modelData
                                     port: modelData
                                     sandboxName: item.modelData.name
+                                    remote: item.isRemote
+                                    remoteHost: item.modelData.host
                                     running: item.isRunning
                                 }
                             }
@@ -422,6 +478,7 @@ PlasmaExtras.Representation {
                                     id: portsPopup
                                     ports: portsRow.ports
                                     sandboxName: item.modelData.name
+                                    remote: item.isRemote
                                     running: item.isRunning
                                 }
                             }
@@ -457,21 +514,22 @@ PlasmaExtras.Representation {
                             running: item.isRunning
                             stopped: item.isStopped
                             busy: item.busyState !== ""
+                            remote: item.isRemote
                         }
                         Item {
                             Layout.fillWidth: true
                         }
                         ActionButton {
                             iconName: "code-context"
-                            available: item.isRunning && !item.busyState && full.monitor.editorProgram !== "" && full.monitor.editorAvailable && (full.monitor.sshReady || !full.monitor.editorNeedsSsh)
-                            tip: full.monitor.editorProgram === "" ? i18n("No code editor is set in this widget's settings") : !full.monitor.editorAvailable ? i18n("The code editor program \"%1\" was not found", full.monitor.editorProgram) : full.monitor.editorNeedsSsh && !full.monitor.sshReady ? i18n("SSH to sandboxes is not set up. Run: sbx setup ssh") : !item.isRunning ? i18n("Start %1 to open it in your code editor", item.modelData.name) : item.busyState ? "" : i18n("Open %1 in your code editor", item.modelData.name)
+                            available: !item.isRemote && item.isRunning && !item.busyState && full.monitor.editorProgram !== "" && full.monitor.editorAvailable && (full.monitor.sshReady || !full.monitor.editorNeedsSsh)
+                            tip: item.isRemote ? item.remoteTip : full.monitor.editorProgram === "" ? i18n("No code editor is set in this widget's settings") : !full.monitor.editorAvailable ? i18n("The code editor program \"%1\" was not found", full.monitor.editorProgram) : full.monitor.editorNeedsSsh && !full.monitor.sshReady ? i18n("SSH to sandboxes is not set up. Run: sbx setup ssh") : !item.isRunning ? i18n("Start %1 to open it in your code editor", item.modelData.name) : item.busyState ? "" : i18n("Open %1 in your code editor", item.modelData.name)
                             onTriggered: full.monitor.openInEditor(item.modelData)
                         }
                         ActionButton {
                             // Monochrome terminal action icon; "utilities-terminal" is a colourful app icon.
                             iconName: "dialog-scripts"
-                            available: item.isRunning && !item.busyState
-                            tip: !item.isRunning ? i18n("Start %1 to open a terminal in it", item.modelData.name) : item.busyState ? "" : i18n("Open a terminal in %1", item.modelData.name)
+                            available: !item.isRemote && item.isRunning && !item.busyState
+                            tip: item.isRemote ? item.remoteTip : !item.isRunning ? i18n("Start %1 to open a terminal in it", item.modelData.name) : item.busyState ? "" : i18n("Open a terminal in %1", item.modelData.name)
                             onTriggered: full.monitor.openTerminal(item.modelData)
                         }
                         // Overflow menu: Remove now, more actions later.
@@ -487,8 +545,8 @@ PlasmaExtras.Representation {
                                 visualParent: moreButton
                                 PlasmaExtras.MenuItem {
                                     icon: "edit-delete"
-                                    text: item.isRunning ? i18n("Remove… (stop it first)") : i18n("Remove…")
-                                    enabled: item.isStopped && !item.busyState
+                                    text: item.isRemote ? i18n("Remove… (not available yet on other computers)") : item.isRunning ? i18n("Remove… (stop it first)") : i18n("Remove…")
+                                    enabled: !item.isRemote && item.isStopped && !item.busyState
                                     onClicked: item.confirmingRemove = true
                                 }
                             }
@@ -604,10 +662,12 @@ PlasmaExtras.Representation {
         id: pill
         property var port: ({})
         property string sandboxName
+        property string remoteHost
         property bool running
         property bool isMore: false
         property bool open: false
-        property string tip: !pill.port.url ? i18n("UDP port %1 can't be opened in a browser", pill.port.host) : !pill.running ? i18n("Start %1 to open this port", pill.sandboxName) : pill.port.sandbox !== pill.port.host ? i18n("Open %1\nPort %2 inside the sandbox", pill.port.url, pill.port.sandbox) : i18n("Open %1", pill.port.url)
+        property bool remote: false
+        property string tip: pill.remote ? i18n("Port %1 on %2. Opening ports on other computers is not available yet.", pill.port.host, pill.remoteHost) : !pill.port.url ? i18n("UDP port %1 can't be opened in a browser", pill.port.host) : !pill.running ? i18n("Start %1 to open this port", pill.sandboxName) : pill.port.sandbox !== pill.port.host ? i18n("Open %1\nPort %2 inside the sandbox", pill.port.url, pill.port.sandbox) : i18n("Open %1", pill.port.url)
         readonly property bool available: isMore || (running && !!port.url)
         readonly property color ink: Kirigami.Theme.textColor
         readonly property bool lit: available && (hover.hovered || activeFocus || open)
@@ -693,7 +753,7 @@ PlasmaExtras.Representation {
                 opacity: 0.6
             }
             PlasmaComponents.Label {
-                visible: !pill.isMore && !pill.port.url
+                visible: !pill.isMore && !String(pill.port.protocol).startsWith("tcp")
                 text: i18n("UDP")
                 textFormat: Text.PlainText
                 font: Kirigami.Theme.smallFont
@@ -732,6 +792,7 @@ PlasmaExtras.Representation {
         property var ports: []
         property string sandboxName
         property bool running
+        property bool remote: false
 
         y: parent.height + Kirigami.Units.smallSpacing
         // Kept inside the popup window, sliding up or left if needed.
@@ -777,7 +838,7 @@ PlasmaExtras.Representation {
                 width: ListView.view.width
                 leftPadding: Kirigami.Units.smallSpacing * 2
                 bottomPadding: Kirigami.Units.smallSpacing
-                text: portsPopup.running ? i18np("%1 published port · click to open", "%1 published ports · click to open", portsPopup.ports.length) : i18n("Start %1 to open its ports", portsPopup.sandboxName)
+                text: portsPopup.remote ? i18n("Opening ports on other computers is not available yet") : portsPopup.running ? i18np("%1 published port · click to open", "%1 published ports · click to open", portsPopup.ports.length) : i18n("Start %1 to open its ports", portsPopup.sandboxName)
                 textFormat: Text.PlainText
                 font: Kirigami.Theme.smallFont
                 opacity: 0.85
@@ -801,7 +862,7 @@ PlasmaExtras.Representation {
                     }
                     PlasmaComponents.Label {
                         Layout.fillWidth: true
-                        text: !portRow.modelData.url ? i18n("UDP") : portRow.modelData.sandbox !== portRow.modelData.host ? i18n("→ sandbox %1", portRow.modelData.sandbox) : ""
+                        text: !String(portRow.modelData.protocol).startsWith("tcp") ? i18n("UDP") : portRow.modelData.sandbox !== portRow.modelData.host ? i18n("→ sandbox %1", portRow.modelData.sandbox) : ""
                         textFormat: Text.PlainText
                         font: Kirigami.Theme.smallFont
                         opacity: 0.8
@@ -861,6 +922,7 @@ PlasmaExtras.Representation {
         property bool running
         property bool stopped
         property bool busy
+        property bool remote: false
         readonly property int segmentWidth: Kirigami.Units.iconSizes.small + Kirigami.Units.largeSpacing * 2
         readonly property color ink: Kirigami.Theme.textColor
 
@@ -875,8 +937,8 @@ PlasmaExtras.Representation {
                 iconName: "media-playback-start"
                 current: lifecycle.running
                 currentColor: Kirigami.Theme.positiveTextColor
-                available: lifecycle.stopped && !lifecycle.busy
-                tip: lifecycle.running ? i18n("%1 is running", lifecycle.sandbox.name) : available ? i18n("Start %1", lifecycle.sandbox.name) : ""
+                available: lifecycle.stopped && !lifecycle.busy && !lifecycle.remote
+                tip: lifecycle.running ? i18n("%1 is running", lifecycle.sandbox.name) : lifecycle.remote ? i18n("%1 is stopped. Starting sandboxes on other computers is not available yet.", lifecycle.sandbox.name) : available ? i18n("Start %1", lifecycle.sandbox.name) : ""
                 onTriggered: full.monitor.startSandbox(lifecycle.sandbox)
             }
             LifecycleSegment {
@@ -886,8 +948,8 @@ PlasmaExtras.Representation {
                 // Stopped reads as "pressed in": a darker, sunken fill (the same black
                 // shade as the panel strip), so it doesn't look like a raised button.
                 currentColor: Qt.rgba(0, 0, 0, 1)
-                available: lifecycle.running && !lifecycle.busy
-                tip: lifecycle.stopped ? i18n("%1 is stopped", lifecycle.sandbox.name) : available ? i18n("Stop %1", lifecycle.sandbox.name) : ""
+                available: lifecycle.running && !lifecycle.busy && !lifecycle.remote
+                tip: lifecycle.stopped ? i18n("%1 is stopped", lifecycle.sandbox.name) : lifecycle.remote ? i18n("%1 is running. Stopping sandboxes on other computers is not available yet.", lifecycle.sandbox.name) : available ? i18n("Stop %1", lifecycle.sandbox.name) : ""
                 onTriggered: full.monitor.stopSandbox(lifecycle.sandbox)
             }
         }

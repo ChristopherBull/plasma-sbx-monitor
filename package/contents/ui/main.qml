@@ -6,17 +6,63 @@ import org.kde.plasma.plasmoid
 PlasmoidItem {
     id: root
 
-    // Sandboxes as reported by `sbx ls --json`, by name. The popup applies the
-    // chosen sort order and filter.
+    // Sandboxes from every enabled computer, as reported by `sbx ls --json`. Each has
+    // `host` ("" for this computer, otherwise an SSH host) and a unique `key`. The
+    // popup applies the chosen sort order and filter.
     property var sandboxes: []
+    // Last listing per computer ("" for this computer), by host:
+    // { sandboxes, errorText, sbxMissing, listedAt }.
+    property var hostStates: ({})
+    // qmllint disable missing-property
+    readonly property bool showLocal: Plasmoid.configuration.showLocal
+    readonly property var remoteHostEntries: Plasmoid.configuration.remoteHosts
+    readonly property bool reuseSsh: Plasmoid.configuration.reuseSshConnections
+    readonly property string remoteSbx: Plasmoid.configuration.remoteSbxPath.trim() || "sbx"
+    // qmllint enable missing-property
+    // SSH hosts as typed in the settings, minus blanks and duplicates. Anything that
+    // isn't a plain host alias, user@host or address is refused, so it can never be
+    // read as an ssh option.
+    readonly property var remoteHosts: {
+        const seen = [];
+        for (const entry of remoteHostEntries || []) {
+            const host = String(entry).trim();
+            if (host && !seen.includes(host)) {
+                seen.push(host);
+            }
+        }
+        return seen;
+    }
+    // Every computer to check, this one ("") first.
+    readonly property var hosts: (showLocal ? [""] : []).concat(remoteHosts)
+    readonly property bool hasRemoteHosts: remoteHosts.length > 0
+
+    function validHost(host) {
+        return /^[A-Za-z0-9_][A-Za-z0-9._@:-]*$/.test(host);
+    }
+
+    function hostLabel(host) {
+        return host || i18n("This computer");
+    }
     // Time of the last listing, in ms, so relative times ("3 minutes ago") update.
     property double now: Date.now()
     // Emitted after every successful listing, even when nothing changed.
     signal listed
-    // Allocation per running sandbox id: { cpus, memKiB } or { failed: true }.
+    // Allocation per running sandbox key: { cpus, memKiB } or { failed: true }.
     property var allocations: ({})
-    property string errorText: ""
-    property bool loaded: false
+    // Computers whose last check failed.
+    readonly property var failedHosts: hosts.filter(h => hostStates[h] && hostStates[h].errorText)
+    // Set only when nothing could be listed at all; a single failing computer
+    // among several shows in the popup instead.
+    readonly property string errorText: {
+        if (hosts.length === 0) {
+            return i18n("No computers to check. Turn on this computer or add an SSH host in the settings.");
+        }
+        if (failedHosts.length < hosts.length) {
+            return "";
+        }
+        return hosts.length === 1 ? hostStates[hosts[0]].errorText : i18n("None of the computers could be checked.");
+    }
+    readonly property bool loaded: hosts.some(h => hostStates[h] && hostStates[h].listedAt > 0)
     // True while the popup (or the full view on the desktop) is on screen.
     property bool detailsVisible: false
     // Action in progress per sandbox name: "starting", "stopping" or "removing".
@@ -34,8 +80,9 @@ PlasmoidItem {
     // Only commands that connect over SSH need `sbx setup ssh`.
     readonly property bool editorNeedsSsh: editorCommand.includes("{host}")
 
-    // True when the sbx command itself could not be found or run.
-    property bool sbxMissing: false
+    // True when only this computer is checked and its sbx command could not be
+    // found or run.
+    readonly property bool sbxMissing: hosts.length === 1 && hosts[0] === "" && !!hostStates[""] && !!hostStates[""].sbxMissing
     readonly property string installUrl: "https://docs.docker.com/ai/sandboxes/"
 
     readonly property int runningCount: sandboxes.filter(s => s.status === "running").length
@@ -47,6 +94,13 @@ PlasmoidItem {
             return i18n("Could not read sandbox status");
         }
         return loaded ? i18np("%1 sandbox running", "%1 sandboxes running", runningCount) : i18n("Checking…");
+    }
+    // The tooltip adds which computers could not be checked.
+    readonly property string toolTipSummary: {
+        if (errorText || failedHosts.length === 0) {
+            return summary;
+        }
+        return summary + "\n" + i18np("Could not check %2", "Could not check %1 computers: %2", failedHosts.length, failedHosts.map(hostLabel).join(", "));
     }
 
     // Used where Plasma shows the widget's icon outside the panel, such as the
@@ -78,7 +132,7 @@ PlasmoidItem {
     }
 
     toolTipMainText: i18n("Docker Sandboxes")
-    toolTipSubText: summary
+    toolTipSubText: toolTipSummary
 
     compactRepresentation: CompactRepresentation {
         monitor: root
@@ -90,45 +144,126 @@ PlasmoidItem {
     // Plasma may not inherit PATH additions made in a shell's own config (e.g. fish).
     readonly property string pathPrefix: 'PATH="$PATH:$HOME/.local/bin:/usr/local/bin:/home/linuxbrew/.linuxbrew/bin" '
     readonly property string sbx: shellQuote(Plasmoid.configuration.sbxPath.trim() || "sbx")
-    readonly property string listCommand: pathPrefix + "timeout 15 " + sbx + " ls --json"
+    // On other computers sbx runs through `sh -c`, whatever the login shell is.
+    readonly property string remotePathPrefix: 'PATH="$PATH:$HOME/.local/bin:/usr/local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/lib/docker-sbx/bin" '
+    // Options for every non-interactive ssh call. BatchMode makes ssh fail instead of
+    // asking for a password, passphrase or unknown host key; host key checking and
+    // everything else in ~/.ssh/config still apply. When reusing connections, one
+    // connection per host stays open for a minute after the last check, with its
+    // socket in the private runtime directory.
+    readonly property string sshOptions: "-T -o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=5 -o ServerAliveCountMax=2" + (reuseSsh ? ' -o ControlMaster=auto -o ControlPersist=60 -o "ControlPath=${XDG_RUNTIME_DIR:-$HOME/.ssh}/sbx-monitor-%C"' : "")
 
     function shellQuote(text) {
         return "'" + String(text).replace(/'/g, "'\\''") + "'";
     }
 
-    function refresh() {
-        runner.run(listCommand, handleList);
+    // A shell command that runs sbx with `args` (already shell-quoted) on `host`,
+    // giving up after `seconds`. On another computer it goes over ssh: the remote
+    // command is quoted once for that computer's shell and once more for this one.
+    function sbxCommand(host, args, seconds) {
+        if (!host) {
+            return pathPrefix + "timeout " + seconds + " " + sbx + " " + args;
+        }
+        const remote = "sh -c " + shellQuote(remotePathPrefix + shellQuote(remoteSbx) + " " + args);
+        return pathPrefix + "timeout " + seconds + " ssh " + sshOptions + " -- " + shellQuote(host) + " " + shellQuote(remote);
     }
 
-    function handleList(exitCode, stdout, stderr) {
+    function listCommand(host) {
+        return sbxCommand(host, "ls --json", host ? 20 : 15);
+    }
+
+    function refresh() {
+        for (const host of hosts) {
+            refreshHost(host);
+        }
+    }
+
+    function refreshHost(host) {
+        if (host && !validHost(host)) {
+            setHostState(host, {
+                sandboxes: [],
+                errorText: i18n("\"%1\" is not a valid SSH host name.", host),
+                listedAt: 0
+            });
+            return;
+        }
+        runner.run(listCommand(host), (exitCode, stdout, stderr) => handleList(host, exitCode, stdout, stderr));
+    }
+
+    function setHostState(host, state) {
+        hostStates = setEntry(hostStates, host, state);
+        rebuildSandboxes();
+    }
+
+    // Joins every enabled computer's sandboxes into one list, touching the UI only
+    // when something really changed, so idle polls never repaint.
+    function rebuildSandboxes() {
+        let next = [];
+        for (const host of hosts) {
+            const state = hostStates[host];
+            if (state) {
+                next = next.concat(state.sandboxes);
+            }
+        }
+        if (JSON.stringify(next) !== JSON.stringify(sandboxes)) {
+            sandboxes = next;
+        }
+        // Allocation is fixed while a sandbox runs; forget it once it stops.
+        const kept = {};
+        for (const s of next) {
+            if (s.status === "running" && allocations[s.key]) {
+                kept[s.key] = allocations[s.key];
+            }
+        }
+        if (Object.keys(kept).length !== Object.keys(allocations).length) {
+            allocations = kept;
+        }
+        // Also re-assert on every check, in case anything else changed the status.
+        applyStatus();
+    }
+    onHostsChanged: {
+        rebuildSandboxes();
+        refresh();
+    }
+
+    function handleList(host, exitCode, stdout, stderr) {
         let parsed;
-        // `timeout` exits 127 when the command is not found and 126 when it can't run.
-        sbxMissing = exitCode === 127 || exitCode === 126;
+        const where = hostLabel(host);
+        const previous = hostStates[host];
+        // `timeout` exits 127 when the command is not found and 126 when it can't
+        // run; over ssh the remote shell gives the same codes. ssh itself exits 255
+        // when it can't connect or log in.
+        const missing = exitCode === 127 || exitCode === 126;
         try {
-            if (sbxMissing) {
-                throw new Error(i18n("The sbx command \"%1\" could not be found or run.", Plasmoid.configuration.sbxPath.trim() || "sbx"));
+            if (missing) {
+                throw new Error(host ? i18n("The sbx command \"%1\" could not be found or run on %2.", remoteSbx, host) : i18n("The sbx command \"%1\" could not be found or run.", Plasmoid.configuration.sbxPath.trim() || "sbx"));
+            }
+            if (host && exitCode === 255) {
+                throw new Error(i18n("Could not connect to %1: %2", host, stderr.trim().split("\n").pop() || i18n("ssh failed")));
             }
             if (exitCode !== 0) {
-                throw new Error(exitCode === 124 ? i18n("sbx did not respond within 15 seconds") : stderr.trim() || i18n("sbx exited with code %1", exitCode));
+                throw new Error(exitCode === 124 ? i18n("%1 did not respond within %2 seconds", host || "sbx", host ? 20 : 15) : stderr.trim().split("\n").pop() || i18n("sbx exited with code %1", exitCode));
             }
             parsed = JSON.parse(stdout.trim() || "[]") || [];
             if (!Array.isArray(parsed)) {
-                throw new Error(i18n("Unexpected output from sbx"));
+                throw new Error(i18n("Unexpected output from sbx on %1", where));
             }
         } catch (e) {
-            errorText = e.message;
-            sandboxes = [];
-            allocations = {};
+            setHostState(host, {
+                sandboxes: [],
+                errorText: e.message,
+                sbxMissing: missing,
+                listedAt: previous ? previous.listedAt : 0
+            });
             return;
         }
-        errorText = "";
-        loaded = true;
-        // Also re-assert on every check, in case anything else changed the status.
-        applyStatus();
 
-        const next = parsed.map(s => ({
+        const list = parsed.filter(s => s && s.name).map(s => ({
+                    key: host + "/" + s.name,
+                    host: host,
+                    group: host ? "ssh:" + host : "local",
                     id: s.id || s.name,
-                    name: s.name,
+                    name: String(s.name),
                     agent: s.agent || "",
                     status: s.status || "",
                     // Workspaces may carry a ":ro" or ":rw" suffix.
@@ -137,33 +272,24 @@ PlasmoidItem {
                                 host: p.host_port,
                                 sandbox: p.sandbox_port,
                                 protocol: p.protocol || "tcp",
-                                url: portUrl(p)
+                                // Ports on other computers are not opened from here yet.
+                                url: host ? "" : portUrl(p)
                             })).sort((a, b) => a.host - b.host),
                     createdAt: parseTime(s.created_at),
                     lastUsedAt: parseTime(s.last_used_at)
                 })).sort((a, b) => a.name.localeCompare(b.name));
         now = Date.now();
-
-        // Only touch the UI when something really changed, so idle polls never repaint.
-        if (JSON.stringify(next) !== JSON.stringify(sandboxes)) {
-            sandboxes = next;
-        }
-
-        // Allocation is fixed while a sandbox runs; forget it once it stops.
-        const kept = {};
-        for (const s of next) {
-            if (s.status === "running" && allocations[s.id]) {
-                kept[s.id] = allocations[s.id];
-            }
-        }
-        if (Object.keys(kept).length !== Object.keys(allocations).length) {
-            allocations = kept;
-        }
+        setHostState(host, {
+            sandboxes: list,
+            errorText: "",
+            sbxMissing: false,
+            listedAt: now
+        });
 
         // IMPORTANT: `sbx exec` STARTS a stopped sandbox. Only ever call it from here,
         // straight after a listing that said the sandbox is running.
         if (detailsVisible && Plasmoid.configuration.showResources) {
-            next.filter(s => s.status === "running" && !allocations[s.id]).forEach(queryResources);
+            list.filter(s => s.status === "running" && !allocations[s.key]).forEach(queryResources);
         }
         listed();
     }
@@ -213,9 +339,9 @@ PlasmoidItem {
         return "";
     }
 
-    // Sandbox names in the chosen order. Recently used falls back to creation time
+    // Sandbox keys in the chosen order. Recently used falls back to creation time
     // for sandboxes never used; ties go by name.
-    function sortedNames(list) {
+    function sortedKeys(list) {
         const order = Plasmoid.configuration.sortOrder;
         const runningFirst = Plasmoid.configuration.runningFirst;
         const key = s => order === "recent" ? (s.lastUsedAt || s.createdAt) : s.createdAt;
@@ -230,12 +356,12 @@ PlasmoidItem {
                 return key(b) - key(a) || a.name.localeCompare(b.name);
             }
             return a.name.localeCompare(b.name);
-        }).map(s => s.name);
+        }).map(s => s.key);
     }
 
     function queryResources(sandbox) {
         const probe = "nproc; grep MemTotal: /proc/meminfo";
-        const command = pathPrefix + "timeout 15 " + sbx + " exec --no-progress " + shellQuote(sandbox.name) + " sh -c " + shellQuote(probe);
+        const command = sbxCommand(sandbox.host, "exec --no-progress " + shellQuote(sandbox.name) + " sh -c " + shellQuote(probe), sandbox.host ? 20 : 15);
         runner.run(command, (exitCode, stdout) => {
             const match = stdout.match(/^\s*(\d+)\s+MemTotal:\s+(\d+)/);
             const entry = exitCode === 0 && match ? {
@@ -244,14 +370,12 @@ PlasmoidItem {
             } : {
                 failed: true
             };
-            allocations = Object.assign({}, allocations, {
-                [sandbox.id]: entry
-            });
+            allocations = setEntry(allocations, sandbox.key, entry);
         });
     }
 
     function resourceText(sandbox) {
-        const r = allocations[sandbox.id];
+        const r = allocations[sandbox.key];
         if (sandbox.status !== "running" || !Plasmoid.configuration.showResources) {
             return "";
         }
@@ -289,19 +413,20 @@ PlasmoidItem {
 
     // Runs an sbx action for one sandbox, then refreshes the list straight away.
     function runAction(sandbox, state, args, seconds) {
-        if (busy[sandbox.name]) {
+        // Only sandboxes on this computer can be started, stopped or removed for now.
+        if (busy[sandbox.key] || sandbox.host) {
             return;
         }
-        busy = setEntry(busy, sandbox.name, state);
-        actionErrors = setEntry(actionErrors, sandbox.name, undefined);
-        const command = pathPrefix + "timeout " + seconds + " " + sbx + " " + args + " " + shellQuote(sandbox.name);
+        busy = setEntry(busy, sandbox.key, state);
+        actionErrors = setEntry(actionErrors, sandbox.key, undefined);
+        const command = sbxCommand(sandbox.host, args + " " + shellQuote(sandbox.name), seconds);
         runner.run(command, (exitCode, stdout, stderr) => {
-            busy = setEntry(busy, sandbox.name, undefined);
+            busy = setEntry(busy, sandbox.key, undefined);
             if (exitCode !== 0) {
                 const reason = exitCode === 124 ? i18n("timed out") : (stderr.trim().split("\n").pop() || i18n("exit code %1", exitCode));
-                actionErrors = setEntry(actionErrors, sandbox.name, reason);
+                actionErrors = setEntry(actionErrors, sandbox.key, reason);
             }
-            refresh();
+            refreshHost(sandbox.host);
         });
     }
 
@@ -335,6 +460,9 @@ PlasmoidItem {
     }
 
     function openInEditor(sandbox) {
+        if (sandbox.host) {
+            return;
+        }
         const values = {
             host: sandbox.name + ".sbx",
             name: sandbox.name,
@@ -348,6 +476,9 @@ PlasmoidItem {
     // Opens an interactive shell in the sandbox's workspace, in a terminal window.
     // Uses the terminal chosen in System Settings unless one is configured.
     function openTerminal(sandbox) {
+        if (sandbox.host) {
+            return;
+        }
         const shell = sbx + " exec -it" + (sandbox.workspace ? " -w " + shellQuote(sandbox.workspace) : "") + " " + shellQuote(sandbox.name) + " sh -c " + shellQuote("command -v bash >/dev/null && exec bash || exec sh");
         const custom = Plasmoid.configuration.terminalCommand.trim();
         const command = custom ? pathPrefix + "setsid -f " + custom + " " + shell + " >/dev/null 2>&1" : pathPrefix + "t=$(kreadconfig6 --file kdeglobals --group General --key TerminalApplication 2>/dev/null); " + "setsid -f ${t:-konsole} -e " + shell + " >/dev/null 2>&1";
@@ -368,7 +499,13 @@ PlasmoidItem {
             refresh();
         }
     }
-    onListCommandChanged: refresh()
+    onSbxChanged: {
+        if (showLocal) {
+            refreshHost("");
+        }
+    }
+    onRemoteSbxChanged: remoteHosts.forEach(refreshHost)
+    onSshOptionsChanged: remoteHosts.forEach(refreshHost)
 
     Timer {
         interval: Math.max(5, Plasmoid.configuration.pollSeconds) * 1000
