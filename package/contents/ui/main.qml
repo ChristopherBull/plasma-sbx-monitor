@@ -2,6 +2,7 @@ import QtQuick
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.plasma.plasmoid
+import "Editors.js" as Editors
 
 PlasmoidItem {
     id: root
@@ -74,8 +75,12 @@ PlasmoidItem {
     property bool sshReady: false
     property bool editorAvailable: false
     // The code editor command from the settings, with {host}, {name} and {path}
-    // standing for the sandbox's SSH host, its name and its workspace.
-    readonly property string editorCommand: Plasmoid.configuration.editorCommand.trim()
+    // standing for the sandbox's SSH host, its name and its workspace. Empty
+    // means Automatic: the command of an installed editor, once one is found.
+    readonly property string configuredEditor: Plasmoid.configuration.editorCommand.trim()
+    readonly property bool editorAuto: configuredEditor === ""
+    property string autoEditorCommand: ""
+    readonly property string editorCommand: editorAuto ? autoEditorCommand : configuredEditor
     // The program the editor command runs, e.g. "code".
     readonly property string editorProgram: (editorCommand.match(/^\S+/) || [""])[0]
     // Only commands that connect over SSH need `sbx setup ssh`.
@@ -179,7 +184,11 @@ PlasmoidItem {
         if (!expanded)
             statusTimer.restart();
     }
-    Component.onCompleted: applyStatus()
+    Component.onCompleted: {
+        applyStatus();
+        // Also checked each time the popup opens, in case an editor was installed.
+        checkEditorSupport();
+    }
 
     Timer {
         id: statusTimer
@@ -442,21 +451,26 @@ PlasmoidItem {
         return r.failed ? i18n("Allocation unavailable") : i18np("%1 CPU", "%1 CPUs", r.cpus) + " · " + i18n("%1 GiB memory", (r.memKiB / 1048576).toFixed(1));
     }
 
+    // Checks that the code editor's program is installed, so its button is only
+    // offered when it will work; on Automatic, finds an installed editor.
     // `sbx setup ssh` makes `ssh NAME.sbx` go through `sbx ssh proxy`.
     function checkEditorSupport() {
-        const editorCheck = editorProgram ? "command -v " + shellQuote(editorProgram) + " >/dev/null && echo editor; " : "";
-        const command = pathPrefix + "ssh -G sbx-monitor-probe.sbx 2>/dev/null | grep -qiE '^proxycommand .*sbx.* ssh proxy' && echo ssh; " + editorCheck + "true";
+        const auto = editorAuto;
+        const program = (configuredEditor.match(/^\S+/) || [""])[0];
+        const editorCheck = auto ? Editors.detectScript() : program ? "command -v " + shellQuote(program) + " >/dev/null && echo editor; " : "";
+        const command = pathPrefix + "ssh -G sbx-monitor-probe.sbx 2>/dev/null | grep -qiE '^proxycommand .*sbx.* ssh proxy' && echo ssh; " + Editors.pathSetup + editorCheck + "true";
         runner.run(command, (exitCode, stdout) => {
-            const found = stdout.split(/\s+/);
-            sshReady = found.includes("ssh");
-            editorAvailable = found.includes("editor");
+            const lines = stdout.split("\n").map(line => line.trim());
+            sshReady = lines.includes("ssh");
+            if (auto) {
+                autoEditorCommand = Editors.detect(stdout).command;
+                editorAvailable = autoEditorCommand !== "";
+            } else {
+                editorAvailable = lines.includes("editor");
+            }
         });
     }
-    onEditorProgramChanged: {
-        if (detailsVisible) {
-            checkEditorSupport();
-        }
-    }
+    onConfiguredEditorChanged: checkEditorSupport()
 
     function setEntry(map, key, value) {
         const copy = Object.assign({}, map);
