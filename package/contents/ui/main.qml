@@ -592,7 +592,18 @@ PlasmoidItem {
             return;
         }
         const args = " exec -it" + (sandbox.workspace ? " -w " + shellQuote(sandbox.workspace) : "") + " " + shellQuote(sandbox.name) + " sh -c " + shellQuote("command -v bash >/dev/null && exec bash || exec sh");
-        const shell = sandbox.host ? "ssh -t -- " + shellQuote(sandbox.host) + " " + shellQuote("sh -c " + shellQuote(remotePathPrefix + shellQuote(remoteSbx) + args)) : sbx + args;
+        launchTerminal(sandbox.host ? "ssh -t -- " + shellQuote(sandbox.host) + " " + shellQuote("sh -c " + shellQuote(remotePathPrefix + shellQuote(remoteSbx) + args)) : sbx + args);
+    }
+
+    // A login shell on another computer.
+    function openHostTerminal(host) {
+        if (validHost(host)) {
+            launchTerminal("ssh -- " + shellQuote(host));
+        }
+    }
+
+    // Runs `shell` in the terminal set in the widget's settings, or the desktop's own.
+    function launchTerminal(shell) {
         const custom = Plasmoid.configuration.terminalCommand.trim();
         const command = custom ? pathPrefix + "setsid -f " + custom + " " + shell + " >/dev/null 2>&1" : pathPrefix + "t=$(kreadconfig6 --file kdeglobals --group General --key TerminalApplication 2>/dev/null); " + "setsid -f ${t:-konsole} -e " + shell + " >/dev/null 2>&1";
         runner.run(command, () => {});
