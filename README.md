@@ -106,7 +106,7 @@ The widget can list sandboxes on other machines, such as an always-on dev server
 1. Make sure `ssh HOST` logs you in without any prompt: a key loaded in your SSH agent (or one without a passphrase), and the host's key already in `~/.ssh/known_hosts`. The widget never answers prompts; it reports the host as unreachable instead.
 2. In the widget's settings, under **Computers**, add the host (the name you use with `ssh`, including aliases from `~/.ssh/config`), or press **Find hosts in ~/.ssh/config** and tick the ones to check.
 
-**Terminal** opens a shell in a sandbox on another computer through `ssh -t`. **Open in code editor** opens the sandbox in your editor through an SSH host from your `~/.ssh/config` that reaches it: one whose ProxyCommand runs `sbx ssh proxy NAME.sbx` over SSH to that computer, or whose ProxyJump is that computer with HostName `NAME.sbx`. Without one, it opens the workspace folder on that computer instead. Start, stop, remove and ports work only for this computer's sandboxes for now.
+**Terminal** opens a shell in a sandbox on another computer through `ssh -t`. **Open in code editor** opens the sandbox in your editor through an SSH host from your `~/.ssh/config` that reaches it: one whose ProxyCommand runs `sbx ssh proxy NAME.sbx` over SSH on that computer. (ProxyJump can't reach a sandbox: sandboxes have no SSH port, only the sbx daemon's local socket.) Without one, it opens the workspace folder on that computer instead. Start, stop, remove and ports work only for this computer's sandboxes for now.
 
 An entry like this one, for sandbox `my-sandbox` on `dev-server`, is found automatically:
 
