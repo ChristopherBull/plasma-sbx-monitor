@@ -57,7 +57,7 @@ Host gpu-box
     StrictHostKeyChecking accept-new
 ```
 
-To see the "SSH key locked" state, use a key with a passphrase and run `ssh-add -D`, which makes your SSH agent forget its keys. If the widget keeps connections open, wait a minute for the last one to close.
+To see the "SSH key locked" state, use a key with a passphrase and run `ssh-add -D`, which makes your SSH agent forget its keys. Then run `pkill -f 'sbx-monitor-.*mux'` to close the widget's open SSH connections, which would otherwise keep working, and press **Refresh** in the popup.
 
 To see the "sbx not found" state, set **sbx program** to something that doesn't exist, such as `sbx-missing`.
 
