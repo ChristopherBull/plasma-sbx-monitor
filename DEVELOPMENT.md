@@ -15,6 +15,7 @@ Notes for working on the widget. For installing and using it, see the [README](R
 | `package/contents/config/config.qml` | Settings pages: Appearance, Sandboxes, Other computers, Programs |
 | `package/contents/ui/config*.qml` | One file per settings page. Appearance previews each panel style |
 | `package/contents/ui/Editors.js` | Supported code editors, and finding which are installed |
+| `package/contents/ui/SshLogin.js` | Works out why an SSH login was refused |
 | `package/contents/ui/ConfigPage.qml` | Base for the settings pages: declares every setting, as Plasma expects |
 | `package/contents/config/main.xml` | Settings and their defaults |
 | `package/contents/icons/` | Bundled icons: each design in light, dark, theme and monochrome (`-symbolic`) versions |
@@ -55,6 +56,8 @@ Host gpu-box
     HostKeyAlias localhost
     StrictHostKeyChecking accept-new
 ```
+
+To see the "SSH key locked" state, use a key with a passphrase and run `ssh-add -D`, which makes your SSH agent forget its keys. If the widget keeps connections open, wait a minute for the last one to close.
 
 To see the "sbx not found" state, set **sbx program** to something that doesn't exist, such as `sbx-missing`.
 
