@@ -56,19 +56,19 @@ PlasmaExtras.Representation {
 
     // True while the popup (or the full view on the desktop) is on screen. In a panel
     // popup the item itself stays visible after closing; only its window is hidden.
-    readonly property bool shown: visible && Window.visibility !== Window.Hidden
+    readonly property bool onScreen: visible && Window.visibility !== Window.Hidden
 
     Component.onCompleted: {
         pinHeight();
         reorder();
-        monitor.detailsVisible = shown;
+        monitor.detailsVisible = onScreen;
     }
-    onShownChanged: {
-        if (shown) {
+    onOnScreenChanged: {
+        if (onScreen) {
             reorder();
             reorderPending = true;
         }
-        monitor.detailsVisible = shown;
+        monitor.detailsVisible = onScreen;
     }
 
     // Cards are put in order when the popup opens, and after a listing only while the
