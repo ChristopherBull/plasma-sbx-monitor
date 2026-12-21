@@ -29,7 +29,8 @@ PlasmaExtras.Representation {
     implicitHeight: contentFitHeight
     readonly property int contentFitHeight: {
         const head = (header ? header.implicitHeight : 0) + (footer && footer.visible ? footer.implicitHeight : 0);
-        const body = list.count > 0 ? list.contentHeight + list.topMargin + list.bottomMargin : Kirigami.Units.gridUnit * 12;
+        const content = list.contentHeight + list.topMargin + list.bottomMargin;
+        const body = list.count > 0 || showLoginHelp ? content : Kirigami.Units.gridUnit * 12;
         return Math.max(Kirigami.Units.gridUnit * 8, Math.min(heightCap, head + body));
     }
     // Up to three quarters of the screen, and never less than 30 grid units.
@@ -101,6 +102,10 @@ PlasmaExtras.Representation {
     HoverHandler {
         id: pointer
     }
+
+    // A refused login has its own advice, so it is listed even when nothing else is.
+    readonly property bool showLoginHelp: monitor.failedHosts.some(host => !!monitor.loginProblems[host])
+    readonly property var listedFailures: !monitor.errorText || showLoginHelp ? monitor.failedHosts : []
 
     // Grouped by computer, in the order of the settings, then sorted within each.
     readonly property var ordered: {
@@ -335,33 +340,17 @@ PlasmaExtras.Representation {
             header: ColumnLayout {
                 width: ListView.view.width
                 spacing: 0
-                visible: !full.monitor.errorText && full.monitor.failedHosts.length > 0
+                visible: full.listedFailures.length > 0
+                // The list keeps its place when its header grows, which would leave
+                // a new problem out of sight above the first card.
+                onHeightChanged: Qt.callLater(list.positionViewAtBeginning)
                 height: visible ? implicitHeight : 0
 
                 Repeater {
-                    model: full.monitor.errorText ? [] : full.monitor.failedHosts
-                    delegate: RowLayout {
-                        id: failure
+                    model: full.listedFailures
+                    delegate: HostFailure {
                         required property string modelData
-                        Layout.fillWidth: true
-                        Layout.leftMargin: Kirigami.Units.largeSpacing
-                        Layout.rightMargin: Kirigami.Units.largeSpacing
-                        Layout.topMargin: Kirigami.Units.smallSpacing
-                        Kirigami.Icon {
-                            Layout.alignment: Qt.AlignTop
-                            Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                            Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                            source: "dialog-warning"
-                        }
-                        PlasmaComponents.Label {
-                            Layout.fillWidth: true
-                            text: i18n("%1: %2", full.monitor.hostLabel(failure.modelData), (full.monitor.hostStates[failure.modelData] || {}).errorText || "")
-                            textFormat: Text.PlainText
-                            font: Kirigami.Theme.smallFont
-                            wrapMode: Text.Wrap
-                            maximumLineCount: 3
-                            elide: Text.ElideRight
-                        }
+                        host: modelData
                     }
                 }
             }
@@ -593,7 +582,7 @@ PlasmaExtras.Representation {
             PlasmaExtras.PlaceholderMessage {
                 anchors.centerIn: parent
                 width: parent.width - Kirigami.Units.gridUnit * 2
-                visible: list.count === 0 && !full.monitor.sbxMissing
+                visible: list.count === 0 && !full.monitor.sbxMissing && !full.showLoginHelp
                 iconName: full.monitor.errorText ? "dialog-warning" : full.hiddenCount > 0 ? "view-filter" : "folder-docker-symbolic"
                 text: full.monitor.errorText ? full.monitor.summary : !full.monitor.loaded ? i18n("Checking…") : full.hiddenCount === 0 ? i18n("No sandboxes") : full.statusFilter === "running" ? i18n("No running sandboxes") : i18n("No stopped sandboxes")
                 explanation: full.monitor.errorText || (full.hiddenCount > 0 ? full.hiddenText : "")
@@ -623,16 +612,8 @@ PlasmaExtras.Representation {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
-                    // Commands styled like Markdown code: fixed-width font on a faint
-                    // background blended from the theme's own colours, with a hair space on the left only (the monospace glyphs already
-                    // leave a little room on the right). Rich text is
-                    // needed for the background; StyledText has no background support.
                     textFormat: Text.RichText
-                    function code(command) {
-                        const bg = Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.15);
-                        return "<span style=\"font-family: '" + Kirigami.Theme.fixedWidthFont.family + "', monospace; background-color: " + Qt.rgba(bg.r, bg.g, bg.b, 1) + ";\">&#8202;" + command + "</span>";
-                    }
-                    text: i18n("Install the %1 command line tool and sign in. If it is already installed, give its full path in this widget's settings (run %2 in a terminal to find it).", code("sbx"), code("type -p sbx"))
+                    text: i18n("Install the %1 command line tool and sign in. If it is already installed, give its full path in this widget's settings (run %2 in a terminal to find it).", full.code("sbx"), full.code("type -p sbx"))
                 }
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
@@ -653,6 +634,154 @@ PlasmaExtras.Representation {
                 }
             }
         }
+    }
+
+    // Commands styled like Markdown code: fixed-width font on a faint background blended
+    // from the theme's own colours, with a hair space on the left only (the monospace
+    // glyphs already leave a little room on the right). Rich text is needed for the
+    // background; StyledText has no background support.
+    function code(command) {
+        const bg = Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.15);
+        return "<span style=\"font-family: '" + Kirigami.Theme.fixedWidthFont.family + "', monospace; background-color: " + Qt.rgba(bg.r, bg.g, bg.b, 1) + ";\">&#8202;" + command + "</span>";
+    }
+
+    // A computer that could not be checked, with the reason. If it refused the login,
+    // says why and offers the fix, with ssh's own message in the tooltip.
+    component HostFailure: RowLayout {
+        id: failure
+        property string host
+        readonly property string errorText: (full.monitor.hostStates[host] || {}).errorText || ""
+        readonly property var problem: full.monitor.loginProblems[host] || null
+        readonly property string reason: problem ? problem.state : ""
+        readonly property string title: {
+            switch (reason) {
+            case "locked":
+                return i18n("%1: SSH key locked", host);
+            case "noAgent":
+                return i18n("%1: no SSH agent running", host);
+            case "agentOff":
+                return i18n("%1: SSH agent turned off", host);
+            case "noKey":
+                return i18n("%1: no SSH key found", host);
+            case "refused":
+                return i18n("%1: SSH key refused", host);
+            }
+            return i18n("%1: %2", full.monitor.hostLabel(host), errorText);
+        }
+        readonly property string advice: {
+            switch (reason) {
+            case "locked":
+                return i18n("Unlock it to see this computer's sandboxes. A terminal will ask for the key's passphrase.");
+            case "noAgent":
+                return i18n("Your key has a passphrase, and only an SSH agent can keep it unlocked. To start one, run:");
+            case "agentOff":
+                return i18n("Your key has a passphrase, but IdentityAgent in your SSH config stops this computer using the agent that would keep it unlocked.");
+            case "noKey":
+                return i18n("The widget logs in with an SSH key. If a password manager holds yours, unlock it.");
+            case "refused":
+                return i18n("This computer doesn't accept your key. To add it, if you can log in with a password, run:");
+            }
+            return "";
+        }
+        readonly property string command: reason === "noAgent" ? "systemctl --user enable --now ssh-agent.service" : reason === "refused" ? "ssh-copy-id " + host : ""
+
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        Layout.topMargin: Kirigami.Units.smallSpacing
+        Layout.bottomMargin: problem ? Kirigami.Units.smallSpacing : 0
+
+        Kirigami.Icon {
+            Layout.alignment: Qt.AlignTop
+            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+            source: failure.reason === "locked" ? "object-locked-symbolic" : "dialog-warning"
+        }
+        ColumnLayout {
+            spacing: Kirigami.Units.smallSpacing
+
+            PlasmaComponents.Label {
+                Layout.fillWidth: true
+                text: failure.title
+                textFormat: Text.PlainText
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                font.bold: failure.problem !== null
+                wrapMode: Text.Wrap
+                maximumLineCount: 3
+                elide: Text.ElideRight
+                HoverHandler {
+                    id: titleHover
+                }
+                PlasmaComponents.ToolTip {
+                    text: failure.errorText
+                    visible: titleHover.hovered && failure.problem !== null
+                }
+            }
+            PlasmaComponents.Label {
+                Layout.fillWidth: true
+                visible: text !== ""
+                text: failure.advice
+                textFormat: Text.PlainText
+                font: Kirigami.Theme.smallFont
+                opacity: 0.8
+                wrapMode: Text.Wrap
+            }
+            // Only a fixed command or a checked host name, so safe as rich text.
+            PlasmaComponents.Label {
+                Layout.fillWidth: true
+                visible: failure.command !== ""
+                text: full.code(failure.command)
+                textFormat: Text.RichText
+                font: Kirigami.Theme.smallFont
+                wrapMode: Text.Wrap
+            }
+            RowLayout {
+                visible: failure.problem !== null
+                SetupButton {
+                    id: unlockButton
+                    visible: failure.reason === "locked"
+                    icon.name: "object-unlocked"
+                    text: i18n("Unlock…")
+                    onClicked: full.monitor.unlockKeys(failure.host)
+                    PlasmaComponents.ToolTip {
+                        text: i18n("Runs in a terminal: %1", "ssh-add " + (failure.problem ? failure.problem.keys.join(" ") : ""))
+                        visible: unlockButton.hovered
+                    }
+                }
+                SetupButton {
+                    visible: failure.command !== ""
+                    icon.name: "edit-copy"
+                    text: copiedTimer.running ? i18n("Copied") : i18n("Copy command")
+                    onClicked: {
+                        clipboard.text = failure.command;
+                        clipboard.selectAll();
+                        clipboard.copy();
+                        copiedTimer.restart();
+                    }
+                    Timer {
+                        id: copiedTimer
+                        interval: 2000
+                    }
+                }
+                SetupButton {
+                    icon.name: "help-contents"
+                    text: failure.reason === "locked" ? i18n("Unlock at login") : i18n("Help")
+                    onClicked: Qt.openUrlExternally(full.monitor.sshHelpUrl + "#" + ({
+                            locked: "unlock-your-key-at-login",
+                            noAgent: "no-ssh-agent-running",
+                            agentOff: "ssh-agent-turned-off",
+                            noKey: "no-ssh-key-found",
+                            refused: "ssh-key-refused"
+                        })[failure.reason])
+                }
+            }
+        }
+    }
+
+    // QML has no clipboard of its own; a text field can copy its selection.
+    TextEdit {
+        id: clipboard
+        visible: false
     }
 
     component Detail: PlasmaComponents.Label {

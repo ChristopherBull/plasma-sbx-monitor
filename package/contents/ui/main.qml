@@ -3,6 +3,7 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.plasma.plasmoid
 import "Editors.js" as Editors
+import "SshLogin.js" as SshLogin
 
 PlasmoidItem {
     id: root
@@ -12,8 +13,9 @@ PlasmoidItem {
     // popup applies the chosen sort order and filter.
     property var sandboxes: []
     // Last listing per computer ("" for this computer), by host:
-    // { sandboxes, errorText, sbxMissing, listedAt, checkedAt }. listedAt is the last
-    // successful listing; checkedAt the last answer of any kind.
+    // { sandboxes, errorText, sbxMissing, loginRefused, jumpFailed, listedAt,
+    // checkedAt }. listedAt is the last successful listing; checkedAt the last answer
+    // of any kind.
     property var hostStates: ({})
     // qmllint disable missing-property
     readonly property bool showLocal: Plasmoid.configuration.showLocal
@@ -53,6 +55,10 @@ PlasmoidItem {
     property var allocations: ({})
     // Computers whose last check failed.
     readonly property var failedHosts: hosts.filter(h => hostStates[h] && hostStates[h].errorText)
+    // Why each computer that refused the login did so, by host: { state, socket, keys }
+    // from SshLogin.parse().
+    property var loginProblems: ({})
+    readonly property string sshHelpUrl: "https://github.com/ChristopherBull/plasma-sbx-monitor/blob/main/docs/ssh-keys.md"
     // Set only when nothing could be listed at all; a single failing computer
     // among several shows in the popup instead.
     readonly property string errorText: {
@@ -158,6 +164,9 @@ PlasmoidItem {
     }
     // The tooltip adds which computers could not be checked.
     readonly property string toolTipSummary: {
+        if (hosts.some(h => loginProblems[h] && loginProblems[h].state === "locked")) {
+            return summary + "\n" + i18n("Your SSH key is locked. Open to unlock it.");
+        }
         if (errorText || failedHosts.length === 0) {
             return summary;
         }
@@ -213,7 +222,8 @@ PlasmoidItem {
     readonly property string remotePathPrefix: 'PATH="$PATH:$HOME/.local/bin:/usr/local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/lib/docker-sbx/bin" '
     // Options for every non-interactive ssh call. BatchMode makes ssh fail instead of
     // asking for a password, passphrase or unknown host key; host key checking and
-    // everything else in ~/.ssh/config still apply. When reusing connections, one
+    // everything else in ~/.ssh/config still apply. It does not reach a jump host's own
+    // ssh, so sbxCommand() also rules out password windows. When reusing connections, one
     // connection per host stays open for a minute after the last check, with its
     // socket in the private runtime directory.
     readonly property string sshOptions: "-T -o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=5 -o ServerAliveCountMax=2" + (reuseSsh ? ' -o ControlMaster=auto -o ControlPersist=60 -o "ControlPath=${XDG_RUNTIME_DIR:-$HOME/.ssh}/sbx-monitor-%C"' : "")
@@ -230,7 +240,7 @@ PlasmoidItem {
             return pathPrefix + "timeout " + seconds + " " + sbx + " " + args;
         }
         const remote = "sh -c " + shellQuote(remotePathPrefix + shellQuote(remoteSbx) + " " + args);
-        return pathPrefix + "timeout " + seconds + " ssh " + sshOptions + " -- " + shellQuote(host) + " " + shellQuote(remote);
+        return pathPrefix + "timeout " + seconds + " env SSH_ASKPASS_REQUIRE=never ssh " + sshOptions + " -- " + shellQuote(host) + " " + shellQuote(remote);
     }
 
     function listCommand(host) {
@@ -292,6 +302,71 @@ PlasmoidItem {
         refresh();
     }
 
+    // Looks into a refused login, using only what is on this computer.
+    function diagnoseLogin(host) {
+        const command = pathPrefix + "timeout 15 sh -c " + shellQuote(SshLogin.diagnoseScript) + " sh " + shellQuote(host);
+        runner.run(command, (exitCode, stdout) => {
+            const state = hostStates[host];
+            // The host may have answered, or been unticked, in the meantime.
+            if (exitCode !== 0 || !hosts.includes(host) || !state || !state.loginRefused) {
+                return;
+            }
+            const problem = SshLogin.parse(stdout);
+            if (state.jumpFailed && problem.keys.length === 0) {
+                // Something other than a key, so ssh's own message says the most.
+                loginProblems = setEntry(loginProblems, host, undefined);
+                return;
+            }
+            const before = loginProblems[host];
+            if (JSON.stringify(problem) !== JSON.stringify(before)) {
+                loginProblems = setEntry(loginProblems, host, problem);
+            }
+            // A key was unlocked, so every computer waiting for one may now answer.
+            if (unlockTimer.running && before && problem.keys.length < before.keys.length) {
+                finishUnlock();
+            }
+        });
+    }
+
+    // Opens a terminal where ssh-add asks for the passphrase, so the widget never
+    // sees it. The terminal closes once the key is unlocked, and stays open on an error.
+    function unlockKeys(host) {
+        const problem = loginProblems[host];
+        if (!problem || problem.keys.length === 0) {
+            return;
+        }
+        const script = 'ssh-add -- "$@" && exit; printf "\\n%s" "$0"; read -r _';
+        launchTerminal("env " + shellQuote("SSH_AUTH_SOCK=" + problem.socket) + " sh -c " + shellQuote(script) + " " + shellQuote(i18n("The key is still locked. Press Enter to close.")) + " " + problem.keys.map(shellQuote).join(" "));
+        unlockTimer.host = host;
+        unlockTimer.checksLeft = 90;
+        unlockTimer.restart();
+    }
+
+    function finishUnlock() {
+        unlockTimer.stop();
+        Object.keys(loginProblems).filter(h => hosts.includes(h)).forEach(refreshHost);
+    }
+
+    // Watches the agent, not the other computer, for up to three minutes after Unlock.
+    Timer {
+        id: unlockTimer
+        property string host
+        property int checksLeft: 0
+        interval: 2000
+        repeat: true
+        onTriggered: {
+            if (!root.loginProblems[host]) {
+                // An ordinary check got through first.
+                root.finishUnlock();
+                return;
+            }
+            if (--checksLeft <= 0) {
+                stop();
+            }
+            root.diagnoseLogin(host);
+        }
+    }
+
     function handleList(host, exitCode, stdout, stderr) {
         let parsed;
         const where = hostLabel(host);
@@ -300,6 +375,13 @@ PlasmoidItem {
         // run; over ssh the remote shell gives the same codes. ssh itself exits 255
         // when it can't connect or log in.
         const missing = exitCode === 127 || exitCode === 126;
+        // With a shared connection, ssh hides what a jump host said, and only reports
+        // that the connection to "UNKNOWN" closed. A locked key is a likely cause.
+        const jumpFailed = host !== "" && exitCode === 255 && /closed by UNKNOWN/.test(stderr) && !/Permission denied \(/.test(stderr);
+        const loginRefused = host !== "" && exitCode === 255 && (jumpFailed || /Permission denied \(/.test(stderr));
+        if (!loginRefused && loginProblems[host]) {
+            loginProblems = setEntry(loginProblems, host, undefined);
+        }
         try {
             if (missing) {
                 throw new Error(host ? i18n("The sbx command \"%1\" could not be found or run on %2.", remoteSbx, host) : i18n("The sbx command \"%1\" could not be found or run.", Plasmoid.configuration.sbxPath.trim() || "sbx"));
@@ -319,8 +401,13 @@ PlasmoidItem {
                 sandboxes: [],
                 errorText: e.message,
                 sbxMissing: missing,
+                loginRefused: loginRefused,
+                jumpFailed: jumpFailed,
                 listedAt: previous ? previous.listedAt : 0
             });
+            if (loginRefused) {
+                diagnoseLogin(host);
+            }
             return;
         }
 

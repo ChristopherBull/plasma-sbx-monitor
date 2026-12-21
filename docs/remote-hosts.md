@@ -4,7 +4,7 @@ The widget checks other computers by running `sbx` on them over SSH, with your o
 
 ## What the widget does
 
-- **No prompts:** every check uses `BatchMode=yes`, so SSH never asks for a password or passphrase and never accepts an unknown host key. A host that would prompt is shown as unreachable.
+- **No prompts:** every check uses `BatchMode=yes`, so SSH never asks for a password or passphrase and never accepts an unknown host key. A host that would prompt is shown as an error. **Unlock…** runs `ssh-add` in a terminal, so the widget never sees your passphrase.
 - **Your SSH settings apply:** the widget doesn't change host key checking or anything else from `~/.ssh/config`. It only adds time limits (`ConnectTimeout`, `ServerAliveInterval` and an overall timeout).
 - **Nothing on by default:** no hosts are checked until you tick them. **Find hosts in ~/.ssh/config** reads the names after `Host` and runs `ssh -G` on each. That connects nowhere, but it does run any `Match exec` commands in your config, as the popup does each time it opens while hosts are ticked.
 - **No command injection:** host names must be plain names (letters, digits, `.`, `_`, `-`, `@`, `:`) and are passed after `--`, so they can't become SSH options. Sandbox names and paths are quoted for the shell on both computers.

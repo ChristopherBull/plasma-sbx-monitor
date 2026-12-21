@@ -13,6 +13,7 @@
     "node_modules/**"
   ],
   "words": [
+    "ASKPASS",
     "chrisbull",
     "codium",
     "gotchas",
@@ -21,6 +22,7 @@
     "kitty",
     "konsole",
     "kpackagetool",
+    "ksshaskpass",
     "Plasma5Support",
     "plasmashell",
     "plasmoid",

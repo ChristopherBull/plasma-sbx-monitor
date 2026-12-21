@@ -104,7 +104,7 @@ sbx setup ssh
 
 The widget can list sandboxes on other machines, such as an always-on dev server, by running `sbx ls --json` there over SSH. Nothing needs installing on the other machine and no ports need opening.
 
-1. Make sure `ssh HOST` logs you in without any prompt: a key loaded in your SSH agent (or one without a passphrase), and the host's key already in `~/.ssh/known_hosts`. The widget never answers prompts; it reports the host as unreachable instead.
+1. Make sure `ssh HOST` logs you in without any prompt: a key loaded in your SSH agent (or one without a passphrase), and the host's key already in `~/.ssh/known_hosts`. The widget never answers prompts; it reports that it couldn't log in instead.
 2. In the widget's settings, on the **Other computers** page, add the host (the name you use with `ssh`, including aliases from `~/.ssh/config`), or press **Find hosts in ~/.ssh/config** and tick the ones to check.
 
 **Terminal** opens a shell in a sandbox on another computer through `ssh -t`. **Open in code editor** opens the sandbox in your editor through an SSH host from your `~/.ssh/config` that reaches it: one whose ProxyCommand runs `sbx ssh proxy NAME.sbx` over SSH on that computer. (ProxyJump can't reach a sandbox: sandboxes have no SSH port, only the sbx daemon's local socket.) Without one, it opens the workspace folder on that computer instead. The terminal button by each computer's heading opens an SSH session on that computer. Start, stop and remove run the same `sbx` commands on that computer over SSH. Ports on other computers can't be opened from the widget yet.
@@ -120,6 +120,8 @@ Host dev-sandbox
     HostKeyAlias my-sandbox.sbx
     UserKnownHostsFile ~/.ssh/known_hosts.dev-sbx
 ```
+
+If a computer refuses the login, for example because your SSH key is locked after a restart, the popup says why and offers a fix, such as an **Unlock…** button. See [Fixing SSH logins](docs/ssh-keys.md) for each case, and for unlocking your key at login.
 
 To limit what the widget can do on each host, see [Securing remote hosts](docs/remote-hosts.md).
 
