@@ -677,7 +677,9 @@ PlasmoidItem {
         const values = {
             host: host,
             name: sandbox.name,
-            path: sandbox.workspace || "/"
+            // VS Code opens a remote path with a dot in its last part (such as
+            // "example.github.io") as a file, unless it ends with a slash.
+            path: sandbox.workspace.replace(/\/*$/, "/")
         };
         const editor = editorCommand.replace(/\{(host|name|path)\}/g, (match, key) => shellQuote(values[key]));
         const command = pathPrefix + "setsid -f sh -c " + shellQuote(editor) + " >/dev/null 2>&1";
