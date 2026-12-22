@@ -79,7 +79,7 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 | Other computers | Connections | Keep open | Reuses one SSH connection per host between checks |
 | Programs | sbx program | `sbx` | Use a full path if Plasma cannot find it |
 | Programs | Code editor | Automatic | Your default text editor if it is VS Code, VSCodium, Cursor, Windsurf or Zed, otherwise the first of those installed. Or pick one, or Custom. Picking one fills in the command below |
-| Programs | Code editor command | Empty (Automatic) | `{host}` becomes `NAME.sbx`, `{name}` the sandbox name and `{path}` its workspace |
+| Programs | Code editor command | Empty (Automatic) | `{host}` becomes `NAME.sbx`, `{name}` the sandbox name and `{path}` its workspace, ending in `/` |
 | Programs | Terminal command | Empty | Empty uses the terminal chosen in System Settings, run as `TERMINAL -e`. Otherwise give a command that the shell command is appended to, such as `kitty` or `gnome-terminal --` |
 
 ## Actions
@@ -88,7 +88,7 @@ kpackagetool6 -t Plasma/Applet -r net.chrisbull.sbxmonitor
 | --- | --- | --- |
 | Start | Stopped | `sbx run --detach --name NAME` |
 | Stop | Running | `sbx stop NAME` |
-| Open in code editor | Running, and SSH set up if the command uses `{host}` | The code editor command, e.g. `code --remote ssh-remote+NAME.sbx WORKSPACE` |
+| Open in code editor | Running, and SSH set up if the command uses `{host}` | The code editor command, e.g. `code --remote ssh-remote+NAME.sbx WORKSPACE/` |
 | Terminal | Running | `sbx exec -it -w WORKSPACE NAME bash` in a new terminal window, through `ssh -t HOST` on other computers |
 | Remove (⋯ menu) | Stopped, after confirming | `sbx rm --force NAME` |
 
